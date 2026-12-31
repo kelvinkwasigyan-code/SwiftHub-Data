@@ -611,6 +611,22 @@ export async function getOrderById(id: string): Promise<OrderRow | null> {
   return (data as OrderRow | null) ?? null;
 }
 
+export async function listOrdersByPhone(
+  phone: string,
+  limit = 15
+): Promise<OrderRow[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("recipient_phone", phone)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(error.message);
+  return (data as OrderRow[] | null) ?? [];
+}
+
 export async function findOrderByAnyRef(ref: string): Promise<OrderRow | null> {
   const supabase = getSupabase();
   const safeRef = ref.replace(/[,()]/g, "");

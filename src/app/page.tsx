@@ -86,6 +86,7 @@ interface TrackedOrder {
   } | null;
   credentialsLocked?: boolean;
   failure_reason?: string | null;
+  created_at?: string;
 }
 
 const PREFIX_MAP: Record<NetworkCode, string[]> = {
@@ -189,9 +190,11 @@ export default function SwiftHubStorefront() {
 
   // Tracker Drawer
   const [trackerOpen, setTrackerOpen] = useState(false);
+  const [trackerMode, setTrackerMode] = useState<"reference" | "phone">("reference");
   const [trackerInput, setTrackerInput] = useState("");
   const [trackerEmail, setTrackerEmail] = useState("");
   const [trackerResult, setTrackerResult] = useState<TrackedOrder | null>(null);
+  const [trackerList, setTrackerList] = useState<TrackedOrder[]>([]);
   const [trackerError, setTrackerError] = useState<string | null>(null);
   const [trackerLoading, setTrackerLoading] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -677,23 +680,49 @@ export default function SwiftHubStorefront() {
     }
   }
 
-  async function performTrackerSearch(orderId: string) {
-    const q = orderId.trim();
+  async function performTrackerSearch(
+    query: string,
+    modeOverride?: "reference" | "phone"
+  ) {
+    const q = query.trim();
     if (!q) return;
+    const activeMode = modeOverride ?? trackerMode;
     setTrackerLoading(true);
     setTrackerError(null);
     setTrackerResult(null);
+    setTrackerList([]);
 
     try {
-      const qs = trackerEmail.trim()
-        ? `?email=${encodeURIComponent(trackerEmail.trim())}`
-        : "";
-      const res = await fetch(`/api/orders/track/${encodeURIComponent(q)}${qs}`);
-      const data = (await res.json()) as TrackedOrder & { error?: string };
-      if (!res.ok) {
-        setTrackerError(data.error || "Order not found.");
+      if (activeMode === "phone") {
+        const res = await fetch(
+          `/api/orders/track?mode=phone&q=${encodeURIComponent(q)}`
+        );
+        const data = (await res.json()) as {
+          orders?: TrackedOrder[];
+          error?: string;
+        };
+        if (!res.ok) {
+          setTrackerError(data.error || "No orders found for this number.");
+        } else {
+          const orders = data.orders ?? [];
+          setTrackerList(orders);
+          if (orders.length === 1) {
+            setTrackerResult(orders[0]);
+          } else if (orders.length === 0) {
+            setTrackerError("No orders found for this phone number.");
+          }
+        }
       } else {
-        setTrackerResult(data);
+        const qs = trackerEmail.trim()
+          ? `?email=${encodeURIComponent(trackerEmail.trim())}`
+          : "";
+        const res = await fetch(`/api/orders/track/${encodeURIComponent(q)}${qs}`);
+        const data = (await res.json()) as TrackedOrder & { error?: string };
+        if (!res.ok) {
+          setTrackerError(data.error || "Order not found.");
+        } else {
+          setTrackerResult(data);
+        }
       }
     } catch {
       setTrackerError("Failed to look up order.");
@@ -2126,6 +2155,54 @@ export default function SwiftHubStorefront() {
             </div>
 
             <div className="drawer-body">
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "6px",
+                  padding: "4px",
+                  borderRadius: "10px",
+                  background: "var(--bg)",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                {(
+                  [
+                    { id: "reference", label: "Order Reference" },
+                    { id: "phone", label: "Phone Number" },
+                  ] as const
+                ).map((m) => {
+                  const active = trackerMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setTrackerMode(m.id);
+                        setTrackerInput("");
+                        setTrackerError(null);
+                        setTrackerResult(null);
+                        setTrackerList([]);
+                      }}
+                      style={{
+                        padding: "8px 10px",
+                        borderRadius: "7px",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "0.8125rem",
+                        fontWeight: 600,
+                        whiteSpace: "nowrap",
+                        background: active ? "var(--navy)" : "transparent",
+                        color: active ? "#ffffff" : "var(--muted)",
+                        transition: "background 0.15s ease, color 0.15s ease",
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -2134,29 +2211,137 @@ export default function SwiftHubStorefront() {
                 style={{ display: "grid", gap: "10px" }}
               >
                 <input
+                  type={trackerMode === "phone" ? "tel" : "text"}
+                  inputMode={trackerMode === "phone" ? "tel" : "text"}
                   className="input mono"
-                  placeholder="Order ID (e.g. SHD-...)"
+                  style={{ fontVariantNumeric: "tabular-nums slashed-zero" }}
+                  placeholder={
+                    trackerMode === "phone"
+                      ? "Phone number (e.g. 0241234567)"
+                      : "Order reference (e.g. SHD-...)"
+                  }
                   value={trackerInput}
                   onChange={(e) => setTrackerInput(e.target.value)}
                   required
                 />
-                <input
-                  type="email"
-                  className="input"
-                  placeholder="Checkout email (optional, unlocks PINs)"
-                  value={trackerEmail}
-                  onChange={(e) => setTrackerEmail(e.target.value)}
-                />
+                {trackerMode === "reference" && (
+                  <input
+                    type="email"
+                    className="input"
+                    placeholder="Checkout email (optional, unlocks PINs)"
+                    value={trackerEmail}
+                    onChange={(e) => setTrackerEmail(e.target.value)}
+                  />
+                )}
                 <button
                   type="submit"
                   className="btn btn-dark btn-full"
+                  style={{ whiteSpace: "nowrap" }}
                   disabled={trackerLoading}
                 >
-                  {trackerLoading ? "Searching..." : "Search Order"}
+                  {trackerLoading
+                    ? "Searching..."
+                    : trackerMode === "phone"
+                    ? "Find Orders by Number"
+                    : "Search Order"}
                 </button>
               </form>
 
               {trackerError && <div className="alert-error">{trackerError}</div>}
+
+              {trackerList.length > 1 && (
+                <div style={{ display: "grid", gap: "8px" }}>
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 600,
+                      color: "var(--muted)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.04em",
+                    }}
+                  >
+                    {trackerList.length} Matching Orders — Tap to view
+                  </div>
+                  {trackerList.map((item) => {
+                    const selected = trackerResult?.id === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setTrackerResult(item)}
+                        style={{
+                          width: "100%",
+                          minWidth: 0,
+                          textAlign: "left",
+                          padding: "10px 12px",
+                          borderRadius: "10px",
+                          background: selected ? "var(--surface)" : "var(--bg)",
+                          border: selected
+                            ? "1.5px solid var(--navy)"
+                            : "1px solid var(--border)",
+                          cursor: "pointer",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "10px",
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            className="mono"
+                            style={{
+                              fontSize: "0.8125rem",
+                              fontWeight: 700,
+                              fontVariantNumeric: "tabular-nums slashed-zero",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {item.id}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.8125rem",
+                              color: "var(--text)",
+                              fontWeight: 600,
+                              marginTop: "2px",
+                            }}
+                          >
+                            {item.package_name}
+                          </div>
+                          <div
+                            className="mono"
+                            style={{
+                              fontSize: "0.75rem",
+                              color: "var(--muted)",
+                              fontVariantNumeric: "tabular-nums slashed-zero",
+                              marginTop: "2px",
+                            }}
+                          >
+                            GHS {(item.amount_pesewas / 100).toFixed(2)}
+                            {item.created_at
+                              ? ` · ${new Date(item.created_at).toLocaleDateString()}`
+                              : ""}
+                          </div>
+                        </div>
+                        <span
+                          className={`status-pill ${
+                            item.status === "DELIVERED"
+                              ? "status-delivered"
+                              : item.status.startsWith("FAILED")
+                              ? "status-failed"
+                              : ""
+                          }`}
+                          style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                        >
+                          {item.status}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {trackerResult && (
                 <div
@@ -2256,8 +2441,9 @@ export default function SwiftHubStorefront() {
                         className="btn btn-outline btn-sm mono"
                         style={{ justifyContent: "space-between" }}
                         onClick={() => {
+                          setTrackerMode("reference");
                           setTrackerInput(id);
-                          performTrackerSearch(id);
+                          performTrackerSearch(id, "reference");
                         }}
                       >
                         <span>{id}</span>
@@ -2344,9 +2530,10 @@ export default function SwiftHubStorefront() {
                           className="btn btn-primary btn-sm whitespace-nowrap"
                           onClick={() => {
                             setNotifOpen(false);
+                            setTrackerMode("reference");
                             setTrackerInput(id);
                             setTrackerOpen(true);
-                            performTrackerSearch(id);
+                            performTrackerSearch(id, "reference");
                           }}
                         >
                           Track
