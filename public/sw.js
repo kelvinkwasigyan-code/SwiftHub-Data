@@ -1,4 +1,4 @@
-const CACHE_NAME = "swifthub-static-v2";
+const CACHE_NAME = "swifthub-static-v3";
 const STATIC_ASSETS = ["/logo.jpg", "/splash-logo.jpg", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -21,8 +21,14 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Always bypass /api/* and non-GET requests
-  if (event.request.method !== "GET" || url.pathname.startsWith("/api/")) {
+  // Always bypass /api/*, /_next/*, localhost dev chunks, and non-GET requests
+  if (
+    event.request.method !== "GET" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_next/") ||
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1"
+  ) {
     return;
   }
 
