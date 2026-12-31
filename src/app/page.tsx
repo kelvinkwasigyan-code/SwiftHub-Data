@@ -1571,7 +1571,7 @@ export default function SwiftHubStorefront() {
               );
             })()}
 
-            {/* Notice / Docs Card: TV Guide on TV tab, Before You Order otherwise */}
+            {/* Notice / Docs Card: TV Guide on TV tab, Checker Guide on Checkers tab, Before You Order otherwise */}
             {categoryTab === "SUBSCRIPTION" ? (
               <section className="notice-card" aria-label="How to renew and redeem TV subscriptions">
                 <div className="notice-head">
@@ -1641,6 +1641,81 @@ export default function SwiftHubStorefront() {
                       <strong style={{ color: "var(--ink)" }}>Live Renewal Tracking:</strong>{" "}
                       Track your subscription status anytime in <strong>Track Order</strong> using
                       your <span className="mono">SHD-...</span> reference or phone number.
+                    </span>
+                  </li>
+                </ul>
+              </section>
+            ) : categoryTab === "CHECKER" ? (
+              <section className="notice-card" aria-label="How to redeem WAEC and BECE result checkers">
+                <div className="notice-head">
+                  <div className="notice-title-wrap">
+                    <span className="notice-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+                        How to Redeem WAEC &amp; BECE Checkers
+                      </h2>
+                      <p style={{ margin: "2px 0 0", fontSize: "0.8125rem", color: "var(--muted)" }}>
+                        Step-by-step guide to check your results online
+                      </p>
+                    </div>
+                  </div>
+                  <span className="notice-pill">Checker Guide</span>
+                </div>
+
+                <ul className="notice-list">
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">1</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Get Your Instant Serial &amp; PIN:</strong>{" "}
+                      After payment, your <strong>Serial Number</strong> and <strong>PIN</strong>{" "}
+                      appear immediately on screen and on your receipt.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">2</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Open the Official WAEC Portal:</strong>{" "}
+                      Visit <span className="mono">ghana.waecdirect.org</span> for WASSCE / NOVDEC,
+                      or <span className="mono">eresults.waecgh.org</span> for BECE results.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">3</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Enter Your Exam Details:</strong>{" "}
+                      Type your <strong>Index Number</strong>, choose your{" "}
+                      <strong>Examination Type</strong>, and select the <strong>Exam Year</strong>.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">4</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Input Serial Number &amp; PIN:</strong>{" "}
+                      Enter the Serial Number and PIN exactly as shown on your Swift Hub receipt
+                      without extra spaces.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">5</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>View &amp; Print Your Slip:</strong>{" "}
+                      Click <strong>Submit</strong> to view or print your result slip. Each PIN is
+                      locked to one Index Number and supports multiple checks.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">6</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Retrieve PIN Anytime:</strong>{" "}
+                      Misplaced your code? Open <strong>Track Order</strong> and search with your{" "}
+                      <span className="mono">SHD-...</span> order reference to view it again.
                     </span>
                   </li>
                 </ul>
