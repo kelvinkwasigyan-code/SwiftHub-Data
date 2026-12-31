@@ -888,8 +888,37 @@ select {
 }
 
 .service-grid .ncard-body::before {
-  display: none !important;
-  content: none !important;
+  display: none;
+  content: none;
+}
+
+.service-grid .ncard-body > * {
+  position: relative;
+  z-index: 1;
+}
+
+.service-grid .ncard-checker .ncard-body::before {
+  display: block;
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  width: 76px;
+  height: 76px;
+  background-image: url("/waec-logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.16;
+  mix-blend-mode: normal;
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme="dark"] .service-grid .ncard-checker .ncard-body::before {
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 0.22;
 }
 
 @media (max-width: 639px) {

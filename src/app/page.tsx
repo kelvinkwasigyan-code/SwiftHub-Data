@@ -1267,7 +1267,7 @@ export default function SwiftHubStorefront() {
                   return (
                     <div
                       key={chk.code}
-                      className="ncard ncard-mtn"
+                      className="ncard ncard-mtn ncard-checker"
                       onClick={() =>
                         openSelection({
                           serviceType: "CHECKER",
