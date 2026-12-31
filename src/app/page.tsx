@@ -158,6 +158,7 @@ export default function SwiftHubStorefront() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [categoryTab, setCategoryTab] = useState<CategoryTab>("DATA");
   const [activeNetwork, setActiveNetwork] = useState<NetworkCode>("MTN");
+  const [tvProvider, setTvProvider] = useState<string>("ALL");
 
   // Checkout Bottom Sheet
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -1328,79 +1329,247 @@ export default function SwiftHubStorefront() {
               </div>
             )}
 
-            {categoryTab === "SUBSCRIPTION" && (
-              <div className="service-grid">
-                {(catalog?.subscriptions || []).map((sub) => {
-                  const displayPrice = isAgent ? sub.agentPriceGhs : sub.priceGhs;
-                  const providerKey = sub.provider.toLowerCase();
-                  const cardTone = providerKey.includes("gotv")
-                    ? "ncard-telecel"
-                    : providerKey.includes("startimes")
-                    ? "ncard-mtn"
-                    : "ncard-at";
-                  return (
-                    <div
-                      key={sub.id}
-                      className={`ncard ${cardTone}`}
-                      onClick={() =>
-                        openSelection({
-                          serviceType: "SUBSCRIPTION",
-                          bundleCode: sub.id,
-                          name: sub.name,
-                          unitPriceGhs: displayPrice,
-                        })
-                      }
-                    >
-                      <div className="ncard-body">
-                        <div className="ncard-top">
-                          <span className="ncard-pill">
-                            <span className="ncard-dot" />
-                            {sub.provider}
-                          </span>
-                          <span className="ncard-validity">{sub.duration}</span>
-                        </div>
-                        <div>
-                          <h3 className="service-card-title">{sub.name}</h3>
-                          <p className="service-card-desc">{sub.description}</p>
-                        </div>
-                      </div>
+            {categoryTab === "SUBSCRIPTION" && (() => {
+              const allSubs = catalog?.subscriptions || [];
+              const preferredOrder = ["DStv", "GOtv", "StarTimes"];
+              const providerSet = Array.from(
+                new Set([
+                  ...preferredOrder.filter((p) =>
+                    allSubs.some((s) => s.provider.toLowerCase() === p.toLowerCase())
+                  ),
+                  ...allSubs.map((s) => s.provider),
+                ])
+              );
+              const visibleProviders =
+                tvProvider === "ALL"
+                  ? providerSet
+                  : providerSet.filter(
+                      (p) => p.toLowerCase() === tvProvider.toLowerCase()
+                    );
 
-                      <div className="ncard-footer">
-                        <div>
-                          <p className="ncard-price-label">Price</p>
-                          <p className="ncard-price mono">
-                            <span className="ncard-cur">GHS</span>
-                            {displayPrice.toFixed(2)}
-                          </p>
-                        </div>
+              const getTone = (provider: string) => {
+                const k = provider.toLowerCase();
+                if (k.includes("gotv")) return { card: "ncard-telecel", dot: "#e60000" };
+                if (k.includes("startimes")) return { card: "ncard-mtn", dot: "#eab308" };
+                return { card: "ncard-at", dot: "#0057b8" };
+              };
+
+              return (
+                <div style={{ display: "grid", gap: "18px" }}>
+                  {/* TV Provider Selector */}
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                      alignItems: "center",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setTvProvider("ALL")}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: "999px",
+                        border:
+                          tvProvider === "ALL"
+                            ? "1.5px solid var(--navy)"
+                            : "1px solid var(--border)",
+                        background: tvProvider === "ALL" ? "var(--navy)" : "var(--surface)",
+                        color: tvProvider === "ALL" ? "#ffffff" : "var(--ink)",
+                        fontSize: "0.8125rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                        transition: "background 0.15s ease, color 0.15s ease",
+                      }}
+                    >
+                      All Providers ({allSubs.length})
+                    </button>
+                    {providerSet.map((provider) => {
+                      const count = allSubs.filter(
+                        (s) => s.provider.toLowerCase() === provider.toLowerCase()
+                      ).length;
+                      const active = tvProvider.toLowerCase() === provider.toLowerCase();
+                      const tone = getTone(provider);
+                      return (
                         <button
+                          key={provider}
                           type="button"
-                          className="ncard-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openSelection({
-                              serviceType: "SUBSCRIPTION",
-                              bundleCode: sub.id,
-                              name: sub.name,
-                              unitPriceGhs: displayPrice,
-                            });
+                          onClick={() => setTvProvider(provider)}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "7px",
+                            padding: "8px 14px",
+                            borderRadius: "999px",
+                            border: active
+                              ? "1.5px solid var(--navy)"
+                              : "1px solid var(--border)",
+                            background: active ? "var(--navy)" : "var(--surface)",
+                            color: active ? "#ffffff" : "var(--ink)",
+                            fontSize: "0.8125rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            whiteSpace: "nowrap",
+                            transition: "background 0.15s ease, color 0.15s ease",
                           }}
                         >
-                          Renew TV
-                          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path
-                              fillRule="evenodd"
-                              d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: "8px",
+                              height: "8px",
+                              borderRadius: "999px",
+                              background: tone.dot,
+                              flexShrink: 0,
+                            }}
+                          />
+                          {provider} ({count})
                         </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Grouped Provider Packages */}
+                  {visibleProviders.map((provider) => {
+                    const groupSubs = allSubs.filter(
+                      (s) => s.provider.toLowerCase() === provider.toLowerCase()
+                    );
+                    const tone = getTone(provider);
+                    return (
+                      <div key={provider} style={{ display: "grid", gap: "10px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "10px",
+                            paddingBottom: "4px",
+                            borderBottom: "1px solid var(--border)",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "8px",
+                            }}
+                          >
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: "10px",
+                                height: "10px",
+                                borderRadius: "999px",
+                                background: tone.dot,
+                              }}
+                            />
+                            <h3
+                              style={{
+                                margin: 0,
+                                fontSize: "1rem",
+                                fontWeight: 800,
+                                color: "var(--ink)",
+                              }}
+                            >
+                              {provider} Packages
+                            </h3>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                              color: "var(--muted)",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {groupSubs.length}{" "}
+                            {groupSubs.length === 1 ? "plan" : "plans"}
+                          </span>
+                        </div>
+
+                        <div className="service-grid">
+                          {groupSubs.map((sub) => {
+                            const displayPrice = isAgent
+                              ? sub.agentPriceGhs
+                              : sub.priceGhs;
+                            return (
+                              <div
+                                key={sub.id}
+                                className={`ncard ${tone.card}`}
+                                onClick={() =>
+                                  openSelection({
+                                    serviceType: "SUBSCRIPTION",
+                                    bundleCode: sub.id,
+                                    name: sub.name,
+                                    unitPriceGhs: displayPrice,
+                                  })
+                                }
+                              >
+                                <div className="ncard-body">
+                                  <div className="ncard-top">
+                                    <span className="ncard-pill">
+                                      <span className="ncard-dot" />
+                                      {sub.provider}
+                                    </span>
+                                    <span className="ncard-validity">
+                                      {sub.duration}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <h4 className="service-card-title">{sub.name}</h4>
+                                    <p className="service-card-desc">
+                                      {sub.description}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="ncard-footer">
+                                  <div>
+                                    <p className="ncard-price-label">Price</p>
+                                    <p className="ncard-price mono">
+                                      <span className="ncard-cur">GHS</span>
+                                      {displayPrice.toFixed(2)}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="ncard-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openSelection({
+                                        serviceType: "SUBSCRIPTION",
+                                        bundleCode: sub.id,
+                                        name: sub.name,
+                                        unitPriceGhs: displayPrice,
+                                      });
+                                    }}
+                                  >
+                                    Renew TV
+                                    <svg
+                                      viewBox="0 0 20 20"
+                                      fill="currentColor"
+                                      aria-hidden="true"
+                                    >
+                                      <path
+                                        fillRule="evenodd"
+                                        d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                                        clipRule="evenodd"
+                                      />
+                                    </svg>
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* AFA Section (hidden when AFA tab is already active) */}
             {categoryTab !== "AFA" && (
