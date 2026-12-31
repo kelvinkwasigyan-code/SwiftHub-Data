@@ -1,5 +1,5 @@
-const CACHE_NAME = "swifthub-static-v1";
-const STATIC_ASSETS = ["/", "/agent", "/logo.jpg", "/splash-logo.jpg", "/manifest.json"];
+const CACHE_NAME = "swifthub-static-v2";
+const STATIC_ASSETS = ["/logo.jpg", "/splash-logo.jpg", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -9,7 +9,14 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -19,6 +26,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-first for HTML / page navigations so new deployments appear immediately
+  const isNavigation =
+    event.request.mode === "navigate" ||
+    (event.request.headers.get("accept") || "").includes("text/html");
+
+  if (isNavigation) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache-first only for static assets (images, fonts, /_next/static/*)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
