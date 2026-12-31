@@ -1571,80 +1571,155 @@ export default function SwiftHubStorefront() {
               );
             })()}
 
-            {/* Must Read Notice */}
-            <section className="notice-card" aria-label="Before you order">
-              <div className="notice-head">
-                <div className="notice-title-wrap">
-                  <span className="notice-icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <path d="M12 8v4" />
-                      <path d="M12 16h.01" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
-                      Before You Order
-                    </h2>
-                    <p style={{ margin: "2px 0 0", fontSize: "0.8125rem", color: "var(--muted)" }}>
-                      Quick guidelines for smooth delivery
-                    </p>
+            {/* Notice / Docs Card: TV Guide on TV tab, Before You Order otherwise */}
+            {categoryTab === "SUBSCRIPTION" ? (
+              <section className="notice-card" aria-label="How to renew and redeem TV subscriptions">
+                <div className="notice-head">
+                  <div className="notice-title-wrap">
+                    <span className="notice-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
+                        <polyline points="17 2 12 7 7 2" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+                        How to Renew &amp; Redeem TV Subscriptions
+                      </h2>
+                      <p style={{ margin: "2px 0 0", fontSize: "0.8125rem", color: "var(--muted)" }}>
+                        Quick guide for DStv, GOtv &amp; StarTimes activations
+                      </p>
+                    </div>
                   </div>
+                  <span className="notice-pill">TV Guide</span>
                 </div>
-                <span className="notice-pill">Must Read</span>
-              </div>
 
-              <ul className="notice-list">
-                <li className="notice-item">
-                  <span className="notice-check" aria-hidden="true">✓</span>
-                  <span>
-                    <strong style={{ color: "var(--ink)" }}>90-Day Validity:</strong> All
-                    mobile data packages remain valid for 90 days and start dispatching
-                    right after payment confirmation.
-                  </span>
-                </li>
-                <li className="notice-item">
-                  <span className="notice-check" aria-hidden="true">✓</span>
-                  <span>
-                    <strong style={{ color: "var(--ink)" }}>Clear Loan Balances:</strong>{" "}
-                    Confirm the recipient SIM has no unpaid airtime or data loan before
-                    checkout.
-                  </span>
-                </li>
-                <li className="notice-item">
-                  <span className="notice-check" aria-hidden="true">✓</span>
-                  <span>
-                    <strong style={{ color: "var(--ink)" }}>Standard SIMs Only:</strong>{" "}
-                    Bundles are not compatible with Turbonet, Broadband router SIMs, or
-                    EVD/Merchant lines.
-                  </span>
-                </li>
-                <li className="notice-item">
-                  <span className="notice-check" aria-hidden="true">✓</span>
-                  <span>
-                    <strong style={{ color: "var(--ink)" }}>Avoid Duplicate Orders:</strong>{" "}
-                    Allow an in-progress order on a phone number to complete before
-                    placing another for that same number.
-                  </span>
-                </li>
-                <li className="notice-item">
-                  <span className="notice-check" aria-hidden="true">✓</span>
-                  <span>
-                    <strong style={{ color: "var(--ink)" }}>Check Number &amp; Network:</strong>{" "}
-                    Verify all 10 digits (including ported numbers) before paying.
-                    Completed deliveries to a wrong number cannot be reversed.
-                  </span>
-                </li>
-                <li className="notice-item">
-                  <span className="notice-check" aria-hidden="true">✓</span>
-                  <span>
-                    <strong style={{ color: "var(--ink)" }}>Live Tracking:</strong>{" "}
-                    Peak network traffic can occasionally add a few minutes—track any
-                    order anytime with your <span className="mono">SHD-...</span> ID.
-                  </span>
-                </li>
-              </ul>
-            </section>
+                <ul className="notice-list">
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">1</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Find Your Smartcard / IUC Number:</strong>{" "}
+                      Check the label under your decoder, press <span className="mono">INFO</span> on
+                      your remote, or dial <span className="mono">*759#</span> (DStv / GOtv).
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">2</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Select Provider &amp; Bouquet:</strong>{" "}
+                      Filter by <strong>DStv</strong>, <strong>GOtv</strong>, or{" "}
+                      <strong>StarTimes</strong> above and tap the package you want to renew.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">3</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Verify Card Number Before Paying:</strong>{" "}
+                      Enter your exact Smartcard / IUC digits with no spaces and a reachable phone
+                      number for confirmation.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">4</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Keep Decoder Powered On:</strong>{" "}
+                      Leave your decoder switched <strong>ON</strong> after payment so the signal
+                      activates automatically within 1–5 minutes.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">5</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Clearing E16 / E30 Errors:</strong>{" "}
+                      If channels remain scrambled after renewal, keep the decoder tuned to a paid
+                      channel for 5–10 minutes or send a reset via MyDStv / MyGOtv or support.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">6</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Live Renewal Tracking:</strong>{" "}
+                      Track your subscription status anytime in <strong>Track Order</strong> using
+                      your <span className="mono">SHD-...</span> reference or phone number.
+                    </span>
+                  </li>
+                </ul>
+              </section>
+            ) : (
+              <section className="notice-card" aria-label="Before you order">
+                <div className="notice-head">
+                  <div className="notice-title-wrap">
+                    <span className="notice-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="M12 8v4" />
+                        <path d="M12 16h.01" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+                        Before You Order
+                      </h2>
+                      <p style={{ margin: "2px 0 0", fontSize: "0.8125rem", color: "var(--muted)" }}>
+                        Quick guidelines for smooth delivery
+                      </p>
+                    </div>
+                  </div>
+                  <span className="notice-pill">Must Read</span>
+                </div>
+
+                <ul className="notice-list">
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">✓</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>90-Day Validity:</strong> All
+                      mobile data packages remain valid for 90 days and start dispatching
+                      right after payment confirmation.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">✓</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Clear Loan Balances:</strong>{" "}
+                      Confirm the recipient SIM has no unpaid airtime or data loan before
+                      checkout.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">✓</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Standard SIMs Only:</strong>{" "}
+                      Bundles are not compatible with Turbonet, Broadband router SIMs, or
+                      EVD/Merchant lines.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">✓</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Avoid Duplicate Orders:</strong>{" "}
+                      Allow an in-progress order on a phone number to complete before
+                      placing another for that same number.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">✓</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Check Number &amp; Network:</strong>{" "}
+                      Verify all 10 digits (including ported numbers) before paying.
+                      Completed deliveries to a wrong number cannot be reversed.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">✓</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Live Tracking:</strong>{" "}
+                      Peak network traffic can occasionally add a few minutes—track any
+                      order anytime with your <span className="mono">SHD-...</span> ID.
+                    </span>
+                  </li>
+                </ul>
+              </section>
+            )}
           </div>
         </section>
       </main>
