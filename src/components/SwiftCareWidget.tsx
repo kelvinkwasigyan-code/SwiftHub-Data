@@ -8,13 +8,32 @@ interface ChatMessage {
   content: string;
 }
 
-const SUGGESTIONS = [
-  "Track my order",
-  "Current prices",
-  "Delivery speed",
-  "How to use Wallet",
-  "Contact support",
-];
+const QUICK_ACTIONS = [
+  {
+    prompt: "Track my order",
+    title: "Track Order",
+    desc: "Live delivery status",
+    tone: "blue",
+  },
+  {
+    prompt: "Current prices",
+    title: "Live Prices",
+    desc: "MTN, Telecel & AT",
+    tone: "amber",
+  },
+  {
+    prompt: "Delivery speed",
+    title: "Delivery Speed",
+    desc: "ETA & network health",
+    tone: "emerald",
+  },
+  {
+    prompt: "How to use Wallet",
+    title: "Customer Wallet",
+    desc: "Top up & instant pay",
+    tone: "violet",
+  },
+] as const;
 
 function escapeHtml(str: string): string {
   return str
@@ -178,11 +197,11 @@ export function SwiftCareWidget() {
           }
         >
           <div className="shd-chat-head">
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "11px", minWidth: 0 }}>
               <div className="shd-chat-avatar" aria-hidden="true">
                 <svg
-                  width="18"
-                  height="18"
+                  width="19"
+                  height="19"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -197,110 +216,172 @@ export function SwiftCareWidget() {
                   <path d="M15 13v2" />
                   <path d="M9 13v2" />
                 </svg>
+                <span className="shd-online-dot" />
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, fontSize: "0.94rem" }}>
-                  SwiftCare · Ask Bot
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <span style={{ fontWeight: 800, fontSize: "0.96rem", letterSpacing: "-0.01em" }}>
+                    SwiftCare
+                  </span>
+                  <span className="shd-ai-badge">AI Bot</span>
                 </div>
-                <div style={{ fontSize: "0.74rem", color: "#cbd5e1" }}>
-                  {sending ? "Typing..." : "Order tracking & 24/7 support"}
+                <div style={{ fontSize: "0.73rem", color: "#cbd5e1", marginTop: "1px" }}>
+                  {sending ? "Typing a reply..." : "Online • 24/7 instant support"}
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              id="shd-chat-close"
-              aria-label="Close chat"
-              onClick={() => setOpen(false)}
-            >
-              ×
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  className="shd-head-icon-btn"
+                  aria-label="New conversation"
+                  title="New conversation"
+                  onClick={() => setMessages([])}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </button>
+              )}
+              <button
+                type="button"
+                id="shd-chat-close"
+                aria-label="Close chat"
+                onClick={() => setOpen(false)}
+              >
+                ×
+              </button>
+            </div>
           </div>
 
           <div id="shd-chat-msgs" ref={msgsRef}>
-            <div className="shd-msg shd-msg-bot">
-              Hi! I&apos;m <strong>SwiftCare</strong>. Ask me to track an order,
-              check live prices, or help with your Wallet.
-            </div>
+            {messages.length === 0 ? (
+              <div className="shd-welcome-wrap">
+                <div className="shd-welcome-card">
+                  <div className="shd-welcome-eyebrow">Swift Hub Support</div>
+                  <h3 className="shd-welcome-title">How can we help you today?</h3>
+                  <p className="shd-welcome-sub">
+                    Ask anything about data bundles, order status, WAEC checkers, TV renewals, or your wallet.
+                  </p>
+                </div>
 
-            {messages.length === 0 && (
-              <div className="shd-chips">
-                {SUGGESTIONS.map((label) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className="shd-chip"
-                    onClick={() => sendMessage(label)}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <div className="shd-action-grid">
+                  {QUICK_ACTIONS.map((item) => (
+                    <button
+                      key={item.prompt}
+                      type="button"
+                      className={`shd-action-card shd-tone-${item.tone}`}
+                      onClick={() => sendMessage(item.prompt)}
+                    >
+                      <span className="shd-action-title">{item.title}</span>
+                      <span className="shd-action-desc">{item.desc}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="shd-support-banner"
+                  onClick={() => sendMessage("Contact support")}
+                >
+                  <div style={{ minWidth: 0, textAlign: "left" }}>
+                    <div className="shd-support-title">Talk to Human Support</div>
+                    <div className="shd-support-sub">WhatsApp &amp; Call • 0246309543</div>
+                  </div>
+                  <span className="shd-support-arrow" aria-hidden="true">→</span>
+                </button>
               </div>
-            )}
+            ) : (
+              <>
+                <div className="shd-msg-group">
+                  <div className="shd-msg-label">SwiftCare</div>
+                  <div className="shd-msg shd-msg-bot">
+                    Hi! I&apos;m <strong>SwiftCare</strong>. Ask me to track an order,
+                    check live prices, or help with your Wallet.
+                  </div>
+                </div>
 
-            {messages.map((m, idx) =>
-              m.role === "user" ? (
-                <div key={idx} className="shd-msg shd-msg-user">
-                  {m.content}
-                </div>
-              ) : (
-                <div key={idx} className="shd-msg shd-msg-bot">
-                  {m.content ? (
-                    <span
-                      dangerouslySetInnerHTML={{ __html: formatSafeHtml(m.content) }}
-                    />
-                  ) : (
-                    <div className="shd-typing">
-                      <span />
-                      <span />
-                      <span />
+                {messages.map((m, idx) =>
+                  m.role === "user" ? (
+                    <div key={idx} className="shd-msg shd-msg-user">
+                      {m.content}
                     </div>
-                  )}
-                </div>
-              )
+                  ) : (
+                    <div key={idx} className="shd-msg-group">
+                      <div className="shd-msg-label">SwiftCare</div>
+                      <div className="shd-msg shd-msg-bot">
+                        {m.content ? (
+                          <span
+                            dangerouslySetInnerHTML={{ __html: formatSafeHtml(m.content) }}
+                          />
+                        ) : (
+                          <div className="shd-typing">
+                            <span />
+                            <span />
+                            <span />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                )}
+              </>
             )}
           </div>
 
-          <form
-            id="shd-chat-form"
-            className="shd-chat-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(input);
-            }}
-          >
-            <input
-              ref={inputRef}
-              id="shd-chat-input"
-              type="text"
-              placeholder="Ask about orders, prices, wallet..."
-              maxLength={1000}
-              autoComplete="off"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onFocus={() => {
-                const sync = () => {
-                  if (window.innerWidth > 640) return;
-                  const vv = window.visualViewport;
-                  const vpH = vv ? vv.height : window.innerHeight;
-                  const vpTop = vv ? vv.offsetTop : 0;
-                  setMobileVp({
-                    top: Math.round(vpTop + 8),
-                    height: Math.max(220, Math.round(vpH - 16)),
-                  });
-                  if (msgsRef.current) {
-                    msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
-                  }
-                };
-                requestAnimationFrame(sync);
-                setTimeout(sync, 150);
-                setTimeout(sync, 350);
+          <div className="shd-composer-wrap">
+            <form
+              id="shd-chat-form"
+              className="shd-chat-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendMessage(input);
               }}
-            />
-            <button id="shd-chat-send" type="submit" disabled={sending}>
-              Send
-            </button>
-          </form>
+            >
+              <input
+                ref={inputRef}
+                id="shd-chat-input"
+                type="text"
+                placeholder="Ask about orders, prices, wallet..."
+                maxLength={1000}
+                autoComplete="off"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onFocus={() => {
+                  const sync = () => {
+                    if (window.innerWidth > 640) return;
+                    const vv = window.visualViewport;
+                    const vpH = vv ? vv.height : window.innerHeight;
+                    const vpTop = vv ? vv.offsetTop : 0;
+                    setMobileVp({
+                      top: Math.round(vpTop + 8),
+                      height: Math.max(220, Math.round(vpH - 16)),
+                    });
+                    if (msgsRef.current) {
+                      msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
+                    }
+                  };
+                  requestAnimationFrame(sync);
+                  setTimeout(sync, 150);
+                  setTimeout(sync, 350);
+                }}
+              />
+              <button
+                id="shd-chat-send"
+                type="submit"
+                disabled={sending || !input.trim()}
+                aria-label="Send message"
+              >
+                <span>Send</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
