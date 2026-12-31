@@ -10,6 +10,12 @@ import {
   DEFAULT_SECURITY_CONFIG,
   type SecurityConfig,
 } from "@/lib/securitySettings";
+import {
+  getExistingPushSubscription,
+  isPushSupported,
+  subscribeBrowserToPush,
+  unsubscribeBrowserFromPush,
+} from "@/lib/webPushClient";
 
 interface PricingRow {
   bundleCode: string;
@@ -557,7 +563,21 @@ export function SettingsTab() {
   const [testingConn, setTestingConn] = useState(false);
   const [connResult, setConnResult] = useState<ConnectionTestResult | null>(null);
   const [testingAlert, setTestingAlert] = useState<string | null>(null);
+  const [adminPushSupported, setAdminPushSupported] = useState(false);
+  const [adminPushEnabled, setAdminPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushTitle, setPushTitle] = useState("Swift Hub Data");
+  const [pushMessage, setPushMessage] = useState("");
+  const [pushSending, setPushSending] = useState(false);
   const [msg, setMsg] = useState<{ type: "warn" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!isPushSupported()) return;
+    getExistingPushSubscription().then((sub) => {
+      setAdminPushSupported(true);
+      setAdminPushEnabled(Boolean(sub));
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1539,6 +1559,165 @@ export function SettingsTab() {
             >
               {testingAlert === "all" ? "Sending..." : "Test Alert (All)"}
             </button>
+          </div>
+
+          <div
+            style={{
+              marginTop: "6px",
+              paddingTop: "14px",
+              borderTop: "1px solid #E2E8F0",
+              display: "grid",
+              gap: "10px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#0F172A" }}>
+                  Web App Push Notifications (PWA)
+                </div>
+                <div style={{ fontSize: "0.75rem", color: "#64748B" }}>
+                  {adminPushSupported
+                    ? adminPushEnabled
+                      ? "This device is subscribed to Admin Web Push alerts."
+                      : "Subscribe this browser/PWA to receive instant ops alerts."
+                    : "Browser Push API is unavailable in this environment."}
+                </div>
+              </div>
+              {adminPushSupported && (
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    className={`btn btn-sm whitespace-nowrap ${
+                      adminPushEnabled ? "btn-outline" : "btn-primary"
+                    }`}
+                    onClick={async () => {
+                      setPushBusy(true);
+                      setMsg(null);
+                      if (adminPushEnabled) {
+                        await unsubscribeBrowserFromPush("/api/push/subscribe");
+                        setAdminPushEnabled(false);
+                        setMsg({ type: "warn", text: "Admin Web Push disabled on this device." });
+                      } else {
+                        const res = await subscribeBrowserToPush("/api/push/subscribe", "admin");
+                        if (res.ok) {
+                          setAdminPushEnabled(true);
+                          setMsg({ type: "warn", text: "Admin Web Push enabled on this device." });
+                        } else {
+                          setMsg({ type: "error", text: res.error || "Could not enable Web Push." });
+                        }
+                      }
+                      setPushBusy(false);
+                    }}
+                  >
+                    {pushBusy
+                      ? "Saving..."
+                      : adminPushEnabled
+                      ? "Disable Device Push"
+                      : "Enable Device Push"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pushSending}
+                    className="btn btn-outline btn-sm whitespace-nowrap"
+                    onClick={async () => {
+                      setPushSending(true);
+                      setMsg(null);
+                      try {
+                        const res = await fetch("/api/admin/push", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ mode: "test" }),
+                        });
+                        const data = (await res.json()) as {
+                          sent?: number;
+                          failed?: number;
+                          error?: string;
+                        };
+                        if (!res.ok) {
+                          setMsg({ type: "error", text: data.error || "Test push failed." });
+                        } else {
+                          setMsg({
+                            type: "warn",
+                            text: `Test Web Push dispatched (${data.sent ?? 0} sent, ${data.failed ?? 0} failed).`,
+                          });
+                        }
+                      } catch {
+                        setMsg({ type: "error", text: "Network error sending test push." });
+                      } finally {
+                        setPushSending(false);
+                      }
+                    }}
+                  >
+                    {pushSending ? "Sending..." : "Test Web Push"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "grid", gap: "8px", padding: "12px", borderRadius: "12px", background: "#F8FAFC", border: "1px solid #E2E8F0" }}>
+              <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>
+                Broadcast Push to Subscribed Customers &amp; Agents
+              </div>
+              <input
+                type="text"
+                className="input"
+                placeholder="Notification title (e.g. Swift Hub Promo)"
+                value={pushTitle}
+                onChange={(e) => setPushTitle(e.target.value)}
+              />
+              <input
+                type="text"
+                className="input"
+                placeholder="Push message (e.g. MTN 10GB promo is live now!)"
+                value={pushMessage}
+                onChange={(e) => setPushMessage(e.target.value)}
+              />
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  disabled={pushSending || !pushMessage.trim()}
+                  className="btn btn-dark btn-sm whitespace-nowrap"
+                  onClick={async () => {
+                    setPushSending(true);
+                    setMsg(null);
+                    try {
+                      const res = await fetch("/api/admin/push", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          mode: "broadcast",
+                          title: pushTitle,
+                          message: pushMessage,
+                          url: "/",
+                        }),
+                      });
+                      const data = (await res.json()) as {
+                        total?: number;
+                        sent?: number;
+                        failed?: number;
+                        error?: string;
+                      };
+                      if (!res.ok) {
+                        setMsg({ type: "error", text: data.error || "Broadcast failed." });
+                      } else {
+                        setPushMessage("");
+                        setMsg({
+                          type: "warn",
+                          text: `Broadcast Push sent to ${data.sent ?? 0}/${data.total ?? 0} subscribers.`,
+                        });
+                      }
+                    } catch {
+                      setMsg({ type: "error", text: "Network error sending broadcast push." });
+                    } finally {
+                      setPushSending(false);
+                    }
+                  }}
+                >
+                  {pushSending ? "Broadcasting..." : "Send Broadcast Push"}
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 

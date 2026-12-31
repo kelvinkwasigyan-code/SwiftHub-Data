@@ -1216,6 +1216,24 @@ export async function listUserPushSubscriptions(
   return (data as PushSubscriptionRow[]) ?? [];
 }
 
+export async function listAllPushSubscriptions(): Promise<PushSubscriptionRow[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("push_subscriptions")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) return [];
+  return (data as PushSubscriptionRow[]) ?? [];
+}
+
+export async function deletePushSubscriptionByEndpoint(
+  endpoint: string
+): Promise<void> {
+  const supabase = getSupabase();
+  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+}
+
 export function maskPhone(phone: string | null): string | null {
   if (!phone) return null;
   if (phone.length < 7) return "***";

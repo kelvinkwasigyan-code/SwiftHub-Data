@@ -17,6 +17,12 @@ import type {
   SubscriptionProduct,
 } from "@/lib/catalog";
 import { calculateCheckoutBreakdown } from "@/lib/pricing";
+import {
+  getExistingPushSubscription,
+  isPushSupported,
+  subscribeBrowserToPush,
+  unsubscribeBrowserFromPush,
+} from "@/lib/webPushClient";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -219,6 +225,10 @@ export default function SwiftHubStorefront() {
   } | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifTab, setNotifTab] = useState<"orders" | "announcements">("orders");
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -233,6 +243,14 @@ export default function SwiftHubStorefront() {
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
   }, []);
+
+  useEffect(() => {
+    if (!isPushSupported()) return;
+    getExistingPushSubscription().then((sub) => {
+      setPushSupported(true);
+      setPushEnabled(Boolean(sub));
+    });
+  }, [notifOpen]);
   const [scrollProgress, setScrollProgress] = useState(0);
 
   const anyOverlayOpen =
@@ -2916,6 +2934,68 @@ export default function SwiftHubStorefront() {
             </div>
 
             <div className="cw-body">
+              {pushSupported && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    padding: "10px 12px",
+                    marginBottom: "12px",
+                    borderRadius: "10px",
+                    background: "var(--bg)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--ink)" }}>
+                      {pushEnabled ? "Push Alerts Active" : "Web App Push Alerts"}
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                      {pushNote ||
+                        (pushEnabled
+                          ? "Receive instant order & promo alerts on this device."
+                          : "Get notified when orders deliver or promos drop.")}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className={`btn btn-sm whitespace-nowrap ${
+                      pushEnabled ? "btn-outline" : "btn-primary"
+                    }`}
+                    disabled={pushBusy}
+                    onClick={async () => {
+                      setPushBusy(true);
+                      setPushNote(null);
+                      if (pushEnabled) {
+                        await unsubscribeBrowserFromPush("/api/push/subscribe");
+                        setPushEnabled(false);
+                        setPushNote("Push alerts turned off.");
+                      } else {
+                        const res = await subscribeBrowserToPush(
+                          "/api/push/subscribe",
+                          "customer"
+                        );
+                        if (res.ok) {
+                          setPushEnabled(true);
+                          setPushNote("Subscribed on this device.");
+                        } else {
+                          setPushNote(res.error || "Could not enable push.");
+                        }
+                      }
+                      setPushBusy(false);
+                    }}
+                  >
+                    {pushBusy
+                      ? "Saving..."
+                      : pushEnabled
+                      ? "Disable"
+                      : "Enable Push"}
+                  </button>
+                </div>
+              )}
+
               {notifTab === "orders" ? (
                 recentIds.length > 0 ? (
                   <div style={{ display: "grid", gap: "8px" }}>

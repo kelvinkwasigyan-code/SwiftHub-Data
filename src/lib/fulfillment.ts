@@ -15,7 +15,7 @@ import {
   updateOrderStatus,
   type OrderRow,
 } from "./db";
-import { sendWebPushToSubscriptions } from "./push";
+import { notifyAdminsWebPush, sendWebPushToSubscriptions } from "./push";
 import {
   orderCheckers,
   orderSubscription,
@@ -115,6 +115,11 @@ async function handleOutageOrFailure(
     "Order Dispatch Failed",
     `Order ${order.id} failed (${httpStatus}): ${reason}`
   );
+  await notifyAdminsWebPush({
+    title: "Order Dispatch Failed",
+    body: `Order ${order.id} (${order.package_name}) failed: ${reason}`,
+    url: "/shd-ops-portal",
+  }).catch(() => {});
 }
 
 function randomDigits(len: number): string {
