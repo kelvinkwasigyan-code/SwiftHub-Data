@@ -43,6 +43,7 @@ export function SwiftCareWidget() {
   const [sending, setSending] = useState(false);
   const msgsRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const [mobileVp, setMobileVp] = useState<{ top: number; height: number } | null>(null);
 
   const hiddenRoute =
     pathname.startsWith("/admin") ||
@@ -56,14 +57,38 @@ export function SwiftCareWidget() {
   }, []);
 
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-      setTimeout(() => inputRef.current?.focus(), 60);
-    } else {
+    if (!open) {
       document.body.style.overflow = "";
+      return;
     }
+
+    document.body.style.overflow = "hidden";
+    const updateViewport = () => {
+      if (window.innerWidth > 640) {
+        setMobileVp(null);
+        return;
+      }
+      const vv = window.visualViewport;
+      const vpH = vv ? vv.height : window.innerHeight;
+      const vpTop = vv ? vv.offsetTop : 0;
+      const h = Math.max(240, Math.round(vpH - 16));
+      setMobileVp({ top: Math.round(vpTop + 8), height: h });
+      if (msgsRef.current) {
+        msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
+      }
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", updateViewport);
+    vv?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+
     return () => {
       document.body.style.overflow = "";
+      vv?.removeEventListener("resize", updateViewport);
+      vv?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
     };
   }, [open]);
 
@@ -141,6 +166,16 @@ export function SwiftCareWidget() {
           className="open"
           role="dialog"
           aria-label="SwiftCare Support Chat"
+          style={
+            mobileVp
+              ? {
+                  top: `${mobileVp.top}px`,
+                  bottom: "auto",
+                  height: `${mobileVp.height}px`,
+                  maxHeight: `${mobileVp.height}px`,
+                }
+              : undefined
+          }
         >
           <div className="shd-chat-head">
             <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>

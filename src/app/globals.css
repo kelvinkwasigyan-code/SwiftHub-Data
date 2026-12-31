@@ -1656,8 +1656,12 @@ select {
     left: 8px;
     width: auto;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    height: 82svh;
-    max-height: 92svh;
+    height: 82dvh;
+    max-height: calc(100dvh - 16px);
+  }
+
+  #shd-chat-input {
+    font-size: 16px;
   }
 }
 
