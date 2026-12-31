@@ -564,10 +564,19 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 190px;
+  aspect-ratio: 3 / 2;
   width: 100%;
-  padding: 6px;
+  padding: 0;
+  overflow: hidden;
   min-width: 0;
+}
+
+.hero-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
 }
 
 @media (min-width: 768px) {
@@ -615,9 +624,16 @@ select {
   }
 
   .hero-banner-media {
+    aspect-ratio: auto;
     height: 236px;
     width: 340px;
     padding: 8px;
+  }
+
+  .hero-banner-img {
+    object-fit: contain;
+    object-position: center;
+    border-radius: 10px;
   }
 }
 

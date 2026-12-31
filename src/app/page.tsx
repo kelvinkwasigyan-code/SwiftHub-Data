@@ -883,13 +883,7 @@ export default function SwiftHubStorefront() {
                         width={1200}
                         height={800}
                         priority={idx === 0}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "contain",
-                          display: "block",
-                          borderRadius: "10px",
-                        }}
+                        className="hero-banner-img"
                       />
                     </div>
                   </div>
