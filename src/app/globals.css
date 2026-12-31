@@ -1649,18 +1649,23 @@ select {
   width: 56px;
   height: 56px;
   border-radius: 999px;
-  border: 2px solid #eab308;
-  background: #0f172a;
+  border: 2px solid rgba(234, 179, 8, 0.85);
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(8px);
   color: #ffcc00;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
-  transition: transform 0.18s ease, opacity 0.18s ease;
+  opacity: 0.86;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease;
 }
 
-#shd-chat-launcher:hover {
+#shd-chat-launcher:hover,
+#shd-chat-launcher:focus-visible {
   transform: translateY(-2px);
+  opacity: 1;
+  background: rgba(15, 23, 42, 0.96);
 }
 
 #shd-chat-panel {
