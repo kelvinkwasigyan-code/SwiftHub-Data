@@ -638,8 +638,8 @@ select {
 
 /* Quick Actions Strip */
 .quick-strip {
-  margin-top: 16px;
-  margin-bottom: 22px;
+  margin-top: 14px;
+  margin-bottom: 8px;
   position: relative;
   z-index: 10;
 }
@@ -731,7 +731,7 @@ select {
 
 /* Catalog Section */
 .catalog-section {
-  padding: 36px 0 56px;
+  padding: 12px 0 48px;
 }
 
 .filter-bar {
@@ -832,14 +832,73 @@ select {
 }
 
 @media (max-width: 639px) {
-  .ncard-body {
-    padding: 12px 12px 10px;
+  .topbar-inner {
+    height: 60px;
     gap: 8px;
   }
 
+  .brand {
+    font-size: 0.94rem;
+    gap: 8px;
+  }
+
+  .filter-bar {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .segmented {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .seg-btn {
+    padding: 8px 6px;
+    font-size: 0.8rem;
+  }
+
+  .ncard-body {
+    padding: 11px 11px 9px;
+    gap: 7px;
+  }
+
+  .ncard-pill {
+    padding: 3px 7px;
+    font-size: 0.65rem;
+    gap: 4px;
+  }
+
+  .ncard-validity {
+    padding: 2px 6px;
+    font-size: 0.65rem;
+    white-space: nowrap;
+  }
+
+  .ncard-size {
+    font-size: 1.32rem;
+  }
+
+  .ncard-price {
+    font-size: 0.98rem;
+  }
+
   .ncard-footer {
-    padding: 9px 12px;
+    padding: 8px 11px;
     gap: 6px;
+  }
+
+  .ncard-btn {
+    padding: 6px 10px;
+    font-size: 0.74rem;
+  }
+
+  .ncard-mtn .ncard-body::before,
+  .ncard-telecel .ncard-body::before,
+  .ncard-at .ncard-body::before {
+    width: 56px;
+    height: 48px;
+    right: 6px;
+    opacity: 0.2;
   }
 }
 

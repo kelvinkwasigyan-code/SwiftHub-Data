@@ -8,6 +8,7 @@ import {
   getUserByReferralCode,
   getUserByStoreSlug,
   getUserByUsername,
+  sanitizeStoreLogo,
 } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -30,21 +31,45 @@ export async function POST(req: Request) {
       username?: string;
       store_slug?: string;
       store_name?: string;
+      store_logo_url?: string;
       phone?: string;
       email?: string;
       password?: string;
+      region?: string;
+      city?: string;
+      payout_network?: string;
+      payout_number?: string;
+      payout_account_name?: string;
+      ghana_card_number?: string;
+      daily_volume?: string;
+      accepted_terms?: boolean;
       referralCode?: string;
     };
 
     const fullName = (body.full_name || "").trim();
+    const storeName = (body.store_name || "").trim();
     const username = (body.username || "").trim().toLowerCase();
     const storeSlug = (body.store_slug || "").trim().toLowerCase();
     const email = (body.email || "").trim().toLowerCase();
     const phone = normalizeGhanaPhone(body.phone || "");
     const password = body.password || "";
+    const region = (body.region || "").trim();
+    const city = (body.city || "").trim();
+    const payoutNetwork = (body.payout_network || "").trim().toUpperCase();
+    const payoutNumber = normalizeGhanaPhone(body.payout_number || body.phone || "");
+    const payoutAccountName = (body.payout_account_name || "").trim();
+    const ghanaCardNumber = (body.ghana_card_number || "").trim().toUpperCase();
+    const dailyVolume = (body.daily_volume || "").trim();
+    const safeLogo = sanitizeStoreLogo(body.store_logo_url);
 
     if (!fullName || fullName.length < 2) {
       return NextResponse.json({ error: "Full name is required." }, { status: 400 });
+    }
+    if (!storeName || storeName.length < 2) {
+      return NextResponse.json(
+        { error: "Business / Store Name is required." },
+        { status: 400 }
+      );
     }
     if (!/^[a-z0-9_]{3,24}$/.test(username)) {
       return NextResponse.json(
@@ -67,9 +92,39 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    if (!region || !city) {
+      return NextResponse.json(
+        { error: "Region and City / Town are required." },
+        { status: 400 }
+      );
+    }
+    if (!["MTN_MOMO", "TELECEL_CASH", "AT_MONEY"].includes(payoutNetwork)) {
+      return NextResponse.json(
+        { error: "Select a valid MoMo payout network." },
+        { status: 400 }
+      );
+    }
+    if (!payoutNumber) {
+      return NextResponse.json(
+        { error: "Valid 10-digit MoMo payout number is required." },
+        { status: 400 }
+      );
+    }
+    if (!payoutAccountName || payoutAccountName.length < 2) {
+      return NextResponse.json(
+        { error: "Registered MoMo account name is required." },
+        { status: 400 }
+      );
+    }
     if (password.length < 6) {
       return NextResponse.json(
         { error: "Password must be at least 6 characters." },
+        { status: 400 }
+      );
+    }
+    if (!body.accepted_terms) {
+      return NextResponse.json(
+        { error: "You must accept the Agent Terms & Refund Policy to register." },
         { status: 400 }
       );
     }
@@ -100,9 +155,18 @@ export async function POST(req: Request) {
       email,
       username,
       store_slug: storeSlug,
-      store_name: body.store_name?.trim() || `${fullName} Data`,
+      store_name: storeName.slice(0, 60),
+      store_logo_url: safeLogo,
       full_name: fullName,
       phone,
+      region: region.slice(0, 60),
+      city: city.slice(0, 60),
+      payout_network: payoutNetwork,
+      payout_number: payoutNumber,
+      payout_account_name: payoutAccountName.slice(0, 80),
+      ghana_card_number: ghanaCardNumber ? ghanaCardNumber.slice(0, 32) : null,
+      daily_volume: dailyVolume ? dailyVolume.slice(0, 40) : null,
+      accepted_terms_at: new Date().toISOString(),
       password_hash: hashPassword(password),
       role: "AGENT",
       referred_by: referredBy,
@@ -111,7 +175,7 @@ export async function POST(req: Request) {
     await alertAdmin(
       getEnv(),
       "New Agent Registered",
-      `${user.full_name} (@${user.username}) · Store: /shop/${user.store_slug} · Phone: ${user.phone}`
+      `${user.full_name} (@${user.username}) · ${user.store_name} (/shop/${user.store_slug}) · ${region}, ${city} · Phone: ${user.phone}`
     );
 
     const token = signSessionToken({

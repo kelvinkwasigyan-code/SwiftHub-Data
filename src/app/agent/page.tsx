@@ -92,11 +92,22 @@ export default function AgentPortalPage() {
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [identifier, setIdentifier] = useState("");
   const [fullName, setFullName] = useState("");
+  const [regStoreName, setRegStoreName] = useState("");
+  const [regLogoDataUrl, setRegLogoDataUrl] = useState("");
   const [username, setUsername] = useState("");
   const [storeSlug, setStoreSlug] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [regRegion, setRegRegion] = useState("Greater Accra");
+  const [regCity, setRegCity] = useState("");
+  const [regPayoutNetwork, setRegPayoutNetwork] = useState<"MTN_MOMO" | "TELECEL_CASH" | "AT_MONEY">("MTN_MOMO");
+  const [regPayoutNumber, setRegPayoutNumber] = useState("");
+  const [regPayoutName, setRegPayoutName] = useState("");
+  const [regGhanaCard, setRegGhanaCard] = useState("");
+  const [regDailyVolume, setRegDailyVolume] = useState("New Reseller (1–10 orders/day)");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -273,9 +284,55 @@ export default function AgentPortalPage() {
     [data?.networkLocks, dispatchNetwork]
   );
 
+  async function compressLogoFile(file: File): Promise<string> {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("Please select a PNG, JPG, or WebP image file.");
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Logo file must be under 5MB.");
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image file."));
+      reader.onload = () => {
+        const img = new window.Image();
+        img.onerror = () => reject(new Error("Invalid image file."));
+        img.onload = () => {
+          const maxDim = 256;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas unavailable."));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          const out = canvas.toDataURL("image/webp", 0.86);
+          resolve(out.startsWith("data:image/webp") ? out : canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     setAuthError(null);
+    if (authMode === "register") {
+      if (password !== confirmPassword) {
+        setAuthError("Passwords do not match.");
+        return;
+      }
+      if (!acceptedTerms) {
+        setAuthError("Please accept the Agent Terms & Refund Policy to continue.");
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const endpoint =
@@ -285,10 +342,20 @@ export default function AgentPortalPage() {
           ? { identifier, password }
           : {
               full_name: fullName,
+              store_name: regStoreName || `${fullName} Data`,
+              store_logo_url: regLogoDataUrl || undefined,
               username,
               store_slug: storeSlug || username,
               email,
               phone,
+              region: regRegion,
+              city: regCity,
+              payout_network: regPayoutNetwork,
+              payout_number: regPayoutNumber || phone,
+              payout_account_name: regPayoutName,
+              ghana_card_number: regGhanaCard || undefined,
+              daily_volume: regDailyVolume,
+              accepted_terms: acceptedTerms,
               password,
               referralCode,
             };
@@ -703,7 +770,11 @@ export default function AgentPortalPage() {
           ) : !data ? (
             <div
               className="stat-box"
-              style={{ maxWidth: "460px", margin: "20px auto", padding: "24px" }}
+              style={{
+                maxWidth: authMode === "register" ? "580px" : "460px",
+                margin: "20px auto",
+                padding: "24px",
+              }}
             >
               <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
                 <button
@@ -750,25 +821,38 @@ export default function AgentPortalPage() {
                   </div>
                 ) : (
                   <>
-                    <div>
-                      <label htmlFor="ag-name" className="field-label">
-                        Full Name
-                      </label>
-                      <input
-                        id="ag-name"
-                        className="input"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        required
-                      />
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        color: "var(--muted)",
+                        marginTop: "2px",
+                      }}
+                    >
+                      1. Personal &amp; Account Details
                     </div>
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
                         gap: "10px",
                       }}
                     >
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-name" className="field-label">
+                          Full Name
+                        </label>
+                        <input
+                          id="ag-name"
+                          className="input"
+                          placeholder="Kwame Boateng"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          required
+                        />
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <label htmlFor="ag-user" className="field-label">
                           Username
@@ -788,9 +872,83 @@ export default function AgentPortalPage() {
                           required
                         />
                       </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-phone" className="field-label">
+                          WhatsApp / Phone
+                        </label>
+                        <input
+                          id="ag-phone"
+                          className="input mono"
+                          placeholder="0241234567"
+                          maxLength={10}
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                          required
+                        />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-email" className="field-label">
+                          Email
+                        </label>
+                        <input
+                          id="ag-email"
+                          type="email"
+                          className="input"
+                          placeholder="kwame@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        color: "var(--muted)",
+                        borderTop: "1px solid var(--border)",
+                        paddingTop: "12px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      2. Storefront Branding &amp; Logo
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-store-name" className="field-label">
+                          Business / Store Name
+                        </label>
+                        <input
+                          id="ag-store-name"
+                          className="input"
+                          placeholder="Kwame Data Hub"
+                          value={regStoreName}
+                          onChange={(e) => setRegStoreName(e.target.value)}
+                          required
+                        />
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <label htmlFor="ag-slug" className="field-label">
-                          Store URL Slug
+                          Store URL Slug (/shop/...)
                         </label>
                         <input
                           id="ag-slug"
@@ -808,72 +966,378 @@ export default function AgentPortalPage() {
                         />
                       </div>
                     </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "12px",
+                        flexWrap: "wrap",
+                        padding: "10px 12px",
+                        borderRadius: "10px",
+                        border: "1px solid var(--border)",
+                        background: "#F8FAFC",
+                      }}
+                    >
+                      {regLogoDataUrl ? (
+                        <Image
+                          src={regLogoDataUrl}
+                          alt="Storefront logo preview"
+                          width={48}
+                          height={48}
+                          style={{
+                            width: "48px",
+                            height: "48px",
+                            borderRadius: "10px",
+                            objectFit: "cover",
+                            border: "1px solid var(--border)",
+                          }}
+                        />
+                      ) : (
+                        <span
+                          style={{
+                            width: "48px",
+                            height: "48px",
+                            borderRadius: "10px",
+                            background: "#E2E8F0",
+                            color: "#475569",
+                            display: "grid",
+                            placeItems: "center",
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                          }}
+                        >
+                          LOGO
+                        </span>
+                      )}
+                      <div style={{ flex: 1, minWidth: "160px" }}>
+                        <label htmlFor="ag-logo-file" className="field-label" style={{ marginBottom: "4px" }}>
+                          Upload Storefront Logo (optional)
+                        </label>
+                        <input
+                          id="ag-logo-file"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          style={{ fontSize: "0.78rem", maxWidth: "100%" }}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              setAuthError(null);
+                              const dataUrl = await compressLogoFile(file);
+                              setRegLogoDataUrl(dataUrl);
+                            } catch (err) {
+                              setAuthError(err instanceof Error ? err.message : "Failed to load logo.");
+                            }
+                          }}
+                        />
+                      </div>
+                      {regLogoDataUrl && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm whitespace-nowrap"
+                          onClick={() => setRegLogoDataUrl("")}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        color: "var(--muted)",
+                        borderTop: "1px solid var(--border)",
+                        paddingTop: "12px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      3. Location &amp; Reseller KYC
+                    </div>
+
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
                         gap: "10px",
                       }}
                     >
                       <div style={{ minWidth: 0 }}>
-                        <label htmlFor="ag-phone" className="field-label">
-                          WhatsApp / Phone
+                        <label htmlFor="ag-region" className="field-label">
+                          Region
                         </label>
-                        <input
-                          id="ag-phone"
-                          className="input mono"
-                          placeholder="0241234567"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
+                        <select
+                          id="ag-region"
+                          className="input"
+                          value={regRegion}
+                          onChange={(e) => setRegRegion(e.target.value)}
                           required
-                        />
+                        >
+                          {[
+                            "Greater Accra",
+                            "Ashanti",
+                            "Western",
+                            "Central",
+                            "Eastern",
+                            "Volta",
+                            "Northern",
+                            "Upper East",
+                            "Upper West",
+                            "Bono",
+                            "Bono East",
+                            "Ahafo",
+                            "Western North",
+                            "Oti",
+                            "Savannah",
+                            "North East",
+                          ].map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div style={{ minWidth: 0 }}>
-                        <label htmlFor="ag-email" className="field-label">
-                          Email
+                        <label htmlFor="ag-city" className="field-label">
+                          City / Town
                         </label>
                         <input
-                          id="ag-email"
-                          type="email"
+                          id="ag-city"
                           className="input"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Madina / Kumasi / Takoradi"
+                          value={regCity}
+                          onChange={(e) => setRegCity(e.target.value)}
                           required
                         />
                       </div>
                     </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-ghcard" className="field-label">
+                          Ghana Card No. (optional)
+                        </label>
+                        <input
+                          id="ag-ghcard"
+                          className="input mono"
+                          placeholder="GHA-123456789-0"
+                          value={regGhanaCard}
+                          onChange={(e) => setRegGhanaCard(e.target.value)}
+                        />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-vol" className="field-label">
+                          Estimated Daily Volume
+                        </label>
+                        <select
+                          id="ag-vol"
+                          className="input"
+                          value={regDailyVolume}
+                          onChange={(e) => setRegDailyVolume(e.target.value)}
+                        >
+                          <option value="New Reseller (1–10 orders/day)">
+                            New Reseller (1–10 orders/day)
+                          </option>
+                          <option value="Growing (10–50 orders/day)">
+                            Growing (10–50 orders/day)
+                          </option>
+                          <option value="High Volume (50+ orders/day)">
+                            High Volume (50+ orders/day)
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        color: "var(--muted)",
+                        borderTop: "1px solid var(--border)",
+                        paddingTop: "12px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      4. MoMo Payout Account
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-paynet" className="field-label">
+                          Payout Network
+                        </label>
+                        <select
+                          id="ag-paynet"
+                          className="input"
+                          value={regPayoutNetwork}
+                          onChange={(e) =>
+                            setRegPayoutNetwork(
+                              e.target.value as "MTN_MOMO" | "TELECEL_CASH" | "AT_MONEY"
+                            )
+                          }
+                          required
+                        >
+                          <option value="MTN_MOMO">MTN MoMo</option>
+                          <option value="TELECEL_CASH">Telecel Cash</option>
+                          <option value="AT_MONEY">AT Money</option>
+                        </select>
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <label htmlFor="ag-paynum" className="field-label" style={{ marginBottom: 0 }}>
+                            MoMo Payout Number
+                          </label>
+                          {phone && (
+                            <button
+                              type="button"
+                              onClick={() => setRegPayoutNumber(phone)}
+                              style={{
+                                border: "none",
+                                background: "none",
+                                color: "#2563EB",
+                                fontSize: "0.72rem",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                padding: 0,
+                              }}
+                            >
+                              Same as WhatsApp
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          id="ag-paynum"
+                          className="input mono"
+                          placeholder="0241234567"
+                          maxLength={10}
+                          value={regPayoutNumber}
+                          onChange={(e) => setRegPayoutNumber(e.target.value.replace(/\D/g, ""))}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="ag-payname" className="field-label">
+                        Registered MoMo Account Name
+                      </label>
+                      <input
+                        id="ag-payname"
+                        className="input"
+                        placeholder="Name on MoMo wallet for payout verification"
+                        value={regPayoutName}
+                        onChange={(e) => setRegPayoutName(e.target.value)}
+                        required
+                      />
+                    </div>
                   </>
                 )}
 
-                <div>
-                  <label htmlFor="ag-pass" className="field-label">
-                    Password
-                  </label>
-                  <input
-                    id="ag-pass"
-                    type="password"
-                    className="input"
-                    autoComplete={
-                      authMode === "login" ? "current-password" : "new-password"
-                    }
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                      authMode === "register"
+                        ? "repeat(auto-fit, minmax(210px, 1fr))"
+                        : "1fr",
+                    gap: "10px",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <label htmlFor="ag-pass" className="field-label">
+                      Password
+                    </label>
+                    <input
+                      id="ag-pass"
+                      type="password"
+                      className="input"
+                      autoComplete={
+                        authMode === "login" ? "current-password" : "new-password"
+                      }
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  {authMode === "register" && (
+                    <div style={{ minWidth: 0 }}>
+                      <label htmlFor="ag-pass2" className="field-label">
+                        Confirm Password
+                      </label>
+                      <input
+                        id="ag-pass2"
+                        type="password"
+                        className="input"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {authMode === "register" && (
-                  <div>
-                    <label htmlFor="ag-ref" className="field-label">
-                      Referral Code (optional)
+                  <>
+                    <div>
+                      <label htmlFor="ag-ref" className="field-label">
+                        Referral Code (optional)
+                      </label>
+                      <input
+                        id="ag-ref"
+                        className="input mono"
+                        value={referralCode}
+                        onChange={(e) => setReferralCode(e.target.value)}
+                      />
+                    </div>
+
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "8px",
+                        fontSize: "0.8rem",
+                        color: "var(--muted)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={acceptedTerms}
+                        onChange={(e) => setAcceptedTerms(e.target.checked)}
+                        style={{ marginTop: "3px" }}
+                        required
+                      />
+                      <span>
+                        I agree to the{" "}
+                        <Link href="/terms" style={{ color: "var(--ink)", fontWeight: 600 }}>
+                          Agent Terms
+                        </Link>{" "}
+                        and{" "}
+                        <Link href="/refund-policy" style={{ color: "var(--ink)", fontWeight: 600 }}>
+                          Wrong-Number &amp; Refund Policy
+                        </Link>
+                        .
+                      </span>
                     </label>
-                    <input
-                      id="ag-ref"
-                      className="input mono"
-                      value={referralCode}
-                      onChange={(e) => setReferralCode(e.target.value)}
-                    />
-                  </div>
+                  </>
                 )}
 
                 {authError && <div className="alert-error">{authError}</div>}
@@ -1387,13 +1851,48 @@ export default function AgentPortalPage() {
                       </div>
                       <div>
                         <label htmlFor="st-logo" className="field-label">
-                          Logo Image URL (optional)
+                          Storefront Logo (Upload or URL)
                         </label>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "6px" }}>
+                          {storeLogoInput && (
+                            <Image
+                              src={storeLogoInput}
+                              alt="Store logo"
+                              width={40}
+                              height={40}
+                              style={{
+                                width: "40px",
+                                height: "40px",
+                                borderRadius: "8px",
+                                objectFit: "cover",
+                                border: "1px solid var(--border)",
+                              }}
+                            />
+                          )}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            style={{ fontSize: "0.78rem", maxWidth: "100%" }}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const dataUrl = await compressLogoFile(file);
+                                setStoreLogoInput(dataUrl);
+                              } catch (err) {
+                                setBannerType("error");
+                                setBannerMsg(
+                                  err instanceof Error ? err.message : "Failed to load logo."
+                                );
+                              }
+                            }}
+                          />
+                        </div>
                         <input
                           id="st-logo"
                           className="input"
-                          placeholder="https://..."
-                          value={storeLogoInput}
+                          placeholder="Or paste https://... logo URL"
+                          value={storeLogoInput.startsWith("data:") ? "" : storeLogoInput}
                           onChange={(e) => setStoreLogoInput(e.target.value)}
                         />
                       </div>

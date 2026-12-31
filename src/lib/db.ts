@@ -25,6 +25,14 @@ export interface UserRow {
   custom_selling_prices_json: string | null;
   full_name: string;
   phone: string;
+  region?: string | null;
+  city?: string | null;
+  payout_network?: string | null;
+  payout_number?: string | null;
+  payout_account_name?: string | null;
+  ghana_card_number?: string | null;
+  daily_volume?: string | null;
+  accepted_terms_at?: string | null;
   role: "AGENT" | "ADMIN";
   password_hash: string;
   wallet_balance_pesewas: number;
@@ -192,43 +200,93 @@ export function generateReferralCode(name: string): string {
 }
 
 // --- Users & Agents ---
+export function sanitizeStoreLogo(raw?: string | null): string | null {
+  const val = (raw || "").trim();
+  if (!val) return null;
+  if (/^https?:\/\//i.test(val)) {
+    return val.slice(0, 500);
+  }
+  if (
+    /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(val) &&
+    val.length <= 350_000
+  ) {
+    return val;
+  }
+  return null;
+}
+
 export async function createUser(input: {
   email: string;
   username?: string | null;
   store_slug?: string | null;
   store_name?: string | null;
+  store_logo_url?: string | null;
   full_name: string;
   phone: string;
+  region?: string | null;
+  city?: string | null;
+  payout_network?: string | null;
+  payout_number?: string | null;
+  payout_account_name?: string | null;
+  ghana_card_number?: string | null;
+  daily_volume?: string | null;
+  accepted_terms_at?: string | null;
   password_hash: string;
   role?: "AGENT" | "ADMIN";
   referred_by?: string | null;
 }): Promise<UserRow> {
   const supabase = getSupabase();
   const now = new Date().toISOString();
-  const { data, error } = await supabase
+  const basePayload = {
+    email: input.email.trim().toLowerCase(),
+    username: input.username ? input.username.trim().toLowerCase() : null,
+    store_slug: input.store_slug ? input.store_slug.trim().toLowerCase() : null,
+    store_name: input.store_name ? input.store_name.trim() : `${input.full_name.trim()} Data`,
+    store_logo_url: sanitizeStoreLogo(input.store_logo_url),
+    storefront_unlocked: false,
+    is_suspended: false,
+    full_name: input.full_name.trim(),
+    phone: input.phone.trim(),
+    role: input.role ?? "AGENT",
+    password_hash: input.password_hash,
+    wallet_balance_pesewas: 0,
+    self_funded_pesewas: 0,
+    admin_funded_pesewas: 0,
+    unpaid_profit_pesewas: 0,
+    referral_code: generateReferralCode(input.full_name),
+    referred_by: input.referred_by ?? null,
+    created_at: now,
+    updated_at: now,
+  };
+
+  const extendedPayload = {
+    ...basePayload,
+    region: input.region?.trim() || null,
+    city: input.city?.trim() || null,
+    payout_network: input.payout_network?.trim() || null,
+    payout_number: input.payout_number?.trim() || null,
+    payout_account_name: input.payout_account_name?.trim() || null,
+    ghana_card_number: input.ghana_card_number?.trim() || null,
+    daily_volume: input.daily_volume?.trim() || null,
+    accepted_terms_at: input.accepted_terms_at || null,
+  };
+
+  let { data, error } = await supabase
     .from("users")
-    .insert({
-      email: input.email.trim().toLowerCase(),
-      username: input.username ? input.username.trim().toLowerCase() : null,
-      store_slug: input.store_slug ? input.store_slug.trim().toLowerCase() : null,
-      store_name: input.store_name ? input.store_name.trim() : `${input.full_name.trim()} Data`,
-      storefront_unlocked: false,
-      is_suspended: false,
-      full_name: input.full_name.trim(),
-      phone: input.phone.trim(),
-      role: input.role ?? "AGENT",
-      password_hash: input.password_hash,
-      wallet_balance_pesewas: 0,
-      self_funded_pesewas: 0,
-      admin_funded_pesewas: 0,
-      unpaid_profit_pesewas: 0,
-      referral_code: generateReferralCode(input.full_name),
-      referred_by: input.referred_by ?? null,
-      created_at: now,
-      updated_at: now,
-    })
+    .insert(extendedPayload)
     .select("*")
     .single();
+
+  // Fallback if new KYC/payout columns haven't been migrated in Supabase yet
+  if (error && /column .* does not exist/i.test(error.message)) {
+    const retry = await supabase
+      .from("users")
+      .insert(basePayload)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error || !data) throw new Error(error?.message || "Failed to create user");
   return data as UserRow;

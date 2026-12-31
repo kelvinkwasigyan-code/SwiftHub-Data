@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionFromCookies } from "@/lib/auth";
 import { DATA_PACKAGES, normalizeGhanaPhone } from "@/lib/catalog";
-import { getUserById, updateUserFields } from "@/lib/db";
+import { getUserById, sanitizeStoreLogo, updateUserFields } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       updates.store_name = body.store_name.trim().slice(0, 60);
     }
     if (body.store_logo_url !== undefined) {
-      updates.store_logo_url = body.store_logo_url.trim().slice(0, 300) || null;
+      updates.store_logo_url = sanitizeStoreLogo(body.store_logo_url);
     }
     if (body.store_accent_color && /^#[0-9A-Fa-f]{6}$/.test(body.store_accent_color)) {
       updates.store_accent_color = body.store_accent_color;

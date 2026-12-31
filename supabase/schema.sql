@@ -15,6 +15,14 @@ CREATE TABLE IF NOT EXISTS public.users (
   custom_selling_prices_json TEXT,
   full_name TEXT NOT NULL,
   phone TEXT NOT NULL,
+  region TEXT,
+  city TEXT,
+  payout_network TEXT,
+  payout_number TEXT,
+  payout_account_name TEXT,
+  ghana_card_number TEXT,
+  daily_volume TEXT,
+  accepted_terms_at TIMESTAMPTZ,
   role TEXT NOT NULL DEFAULT 'AGENT',     -- AGENT | ADMIN
   password_hash TEXT NOT NULL,
   wallet_balance_pesewas BIGINT NOT NULL DEFAULT 0,
@@ -274,3 +282,13 @@ ON CONFLICT (email) DO NOTHING;
 GRANT USAGE ON SCHEMA public TO service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+-- Safe idempotent column migrations for existing deployments
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS region TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS city TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS payout_network TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS payout_number TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS payout_account_name TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS ghana_card_number TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS daily_volume TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS accepted_terms_at TIMESTAMPTZ;

@@ -210,8 +210,8 @@ export default function SwiftHubStorefront() {
     message: string;
     createdAt: string;
   } | null>(null);
-  const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<"orders" | "announcements">("orders");
   const [menuOpen, setMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -235,7 +235,6 @@ export default function SwiftHubStorefront() {
     trackerOpen ||
     walletModalOpen ||
     Boolean(confettiDeposit) ||
-    announcementOpen ||
     notifOpen ||
     menuOpen;
 
@@ -714,30 +713,18 @@ export default function SwiftHubStorefront() {
             <button
               type="button"
               className="icon-nav-btn"
-              onClick={() => setAnnouncementOpen(true)}
-              aria-label="Announcements"
-              title="Announcements"
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m3 11 18-5v12L3 14v-3z" />
-                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-              </svg>
-              {announcement && <span className="icon-nav-dot" />}
-            </button>
-
-            <button
-              type="button"
-              className="icon-nav-btn"
               onClick={() => setNotifOpen(true)}
-              aria-label="Order Notifications"
-              title="Order Notifications"
+              aria-label="Notifications & Announcements"
+              title="Notifications & Announcements"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
               </svg>
-              {recentIds.length > 0 && (
+              {recentIds.length > 0 ? (
                 <span className="icon-nav-badge">{recentIds.length}</span>
+              ) : (
+                announcement && <span className="icon-nav-dot" />
               )}
             </button>
 
@@ -827,7 +814,7 @@ export default function SwiftHubStorefront() {
                     badge: "Instant Delivery",
                     title: "90-Day Data & Airtime, Delivered Fast",
                     desc: "Checkout MTN, Telecel & AirtelTigo bundles in seconds with 1-tap Wallet or MoMo.",
-                    href: "#catalog",
+                    href: "#bundles",
                     cta: "Buy Data Now →",
                     onClick: undefined as (() => void) | undefined,
                   },
@@ -847,7 +834,7 @@ export default function SwiftHubStorefront() {
                     badge: "Digital Services",
                     title: "WAEC, BECE Checkers & TV Subs",
                     desc: "Get instant result checker PINs plus DStv, GOtv & StarTimes renewals anytime.",
-                    href: "#catalog",
+                    href: "#bundles",
                     cta: "Checkers & TV →",
                     onClick: () => setCategoryTab("CHECKER"),
                   },
@@ -975,7 +962,11 @@ export default function SwiftHubStorefront() {
                 </span>
               </Link>
 
-              <Link href="/agent" className="quick-tile">
+              <button
+                type="button"
+                className="quick-tile"
+                onClick={() => setWalletModalOpen(true)}
+              >
                 <span className="quick-icon quick-icon-dark">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect x="2" y="5" width="20" height="14" rx="2" />
@@ -983,14 +974,17 @@ export default function SwiftHubStorefront() {
                   </svg>
                 </span>
                 <span style={{ minWidth: 0 }}>
-                  <span className="quick-title">Agent Wallet</span>
-                  <span className="quick-sub">
-                    {catalog?.user
-                      ? `GHS ${(catalog.user.wallet_balance_pesewas / 100).toFixed(2)}`
-                      : "Reseller rates"}
+                  <span className="quick-title">Customer Wallet</span>
+                  <span
+                    className="quick-sub"
+                    style={{ fontVariantNumeric: "tabular-nums slashed-zero" }}
+                  >
+                    {customerWallet
+                      ? `GHS ${(customerWallet.balance_pesewas / 100).toFixed(2)}`
+                      : "1-tap instant pay"}
                   </span>
                 </span>
-              </Link>
+              </button>
 
               <a
                 href="https://wa.me/233246309543"
@@ -2211,54 +2205,7 @@ export default function SwiftHubStorefront() {
         onDismissConfetti={() => setConfettiDeposit(null)}
       />
 
-      {/* Announcements Modal */}
-      {announcementOpen && (
-        <div className="cw-modal-root" role="dialog" aria-modal="true">
-          <div className="cw-modal-backdrop" onClick={() => setAnnouncementOpen(false)} />
-          <div className="cw-modal-card" style={{ maxWidth: "400px" }}>
-            <div className="cw-hero-header" style={{ padding: "18px 20px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
-                  Announcements
-                </h2>
-                <button
-                  type="button"
-                  className="cw-close-btn"
-                  onClick={() => setAnnouncementOpen(false)}
-                  aria-label="Close announcements"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-            <div className="cw-body">
-              {announcement ? (
-                <div className="alert-warn" style={{ display: "grid", gap: "6px" }}>
-                  <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>
-                    {announcement.message}
-                  </div>
-                  <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.8 }}>
-                    Posted {new Date(announcement.createdAt).toLocaleString()}
-                  </div>
-                </div>
-              ) : (
-                <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.86rem" }}>
-                  All networks are running normally. No active announcements right now.
-                </p>
-              )}
-              <button
-                type="button"
-                className="btn btn-dark btn-full whitespace-nowrap"
-                onClick={() => setAnnouncementOpen(false)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Order Notifications Modal */}
+      {/* Notifications & Announcements Modal */}
       {notifOpen && (
         <div className="cw-modal-root" role="dialog" aria-modal="true">
           <div className="cw-modal-backdrop" onClick={() => setNotifOpen(false)} />
@@ -2266,7 +2213,7 @@ export default function SwiftHubStorefront() {
             <div className="cw-hero-header" style={{ padding: "18px 20px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
-                  Order Notifications
+                  Notifications
                 </h2>
                 <button
                   type="button"
@@ -2277,38 +2224,74 @@ export default function SwiftHubStorefront() {
                   ✕
                 </button>
               </div>
+              <div className="cw-tabs" style={{ marginTop: "12px" }} role="tablist" aria-label="Notification sections">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={notifTab === "orders"}
+                  className={`cw-tab ${notifTab === "orders" ? "active" : ""}`}
+                  onClick={() => setNotifTab("orders")}
+                >
+                  Orders ({recentIds.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={notifTab === "announcements"}
+                  className={`cw-tab ${notifTab === "announcements" ? "active" : ""}`}
+                  onClick={() => setNotifTab("announcements")}
+                >
+                  Announcements{announcement ? " •" : ""}
+                </button>
+              </div>
             </div>
+
             <div className="cw-body">
-              {recentIds.length > 0 ? (
-                <div style={{ display: "grid", gap: "8px" }}>
-                  {recentIds.map((id) => (
-                    <div key={id} className="cw-tx-row">
-                      <div>
-                        <div className="mono" style={{ fontWeight: 700, fontSize: "0.85rem" }}>
-                          {id}
+              {notifTab === "orders" ? (
+                recentIds.length > 0 ? (
+                  <div style={{ display: "grid", gap: "8px" }}>
+                    {recentIds.map((id) => (
+                      <div key={id} className="cw-tx-row">
+                        <div>
+                          <div className="mono" style={{ fontWeight: 700, fontSize: "0.85rem" }}>
+                            {id}
+                          </div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                            Tap to check live delivery status
+                          </div>
                         </div>
-                        <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
-                          Tap to check live delivery status
-                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm whitespace-nowrap"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            setTrackerInput(id);
+                            setTrackerOpen(true);
+                            performTrackerSearch(id);
+                          }}
+                        >
+                          Track
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm whitespace-nowrap"
-                        onClick={() => {
-                          setNotifOpen(false);
-                          setTrackerInput(id);
-                          setTrackerOpen(true);
-                          performTrackerSearch(id);
-                        }}
-                      >
-                        Track
-                      </button>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.86rem" }}>
+                    No recent orders on this device yet.
+                  </p>
+                )
+              ) : announcement ? (
+                <div className="alert-warn" style={{ display: "grid", gap: "6px" }}>
+                  <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>
+                    {announcement.message}
+                  </div>
+                  <div style={{ fontSize: "0.72rem", opacity: 0.8, fontVariantNumeric: "tabular-nums" }}>
+                    Posted {new Date(announcement.createdAt).toLocaleString()}
+                  </div>
                 </div>
               ) : (
                 <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.86rem" }}>
-                  No recent orders on this device yet.
+                  All networks are running normally. No active announcements right now.
                 </p>
               )}
             </div>
