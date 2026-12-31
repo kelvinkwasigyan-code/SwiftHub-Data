@@ -953,7 +953,7 @@ export default function SwiftHubStorefront() {
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <span className="quick-title">Track Order</span>
-                  <span className="quick-sub mono">
+                  <span className="quick-sub">
                     {recentIds.length > 0 ? `${recentIds.length} saved` : "Status lookup"}
                   </span>
                 </span>
@@ -1005,7 +1005,9 @@ export default function SwiftHubStorefront() {
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <span className="quick-title">Support</span>
-                  <span className="quick-sub mono">0246309543</span>
+                  <span className="quick-sub" style={{ fontVariantNumeric: "tabular-nums slashed-zero" }}>
+                    0246309543
+                  </span>
                 </span>
               </a>
             </div>
@@ -1093,7 +1095,11 @@ export default function SwiftHubStorefront() {
                     return (
                       <div
                         key={b.code}
-                        className={networkCardClass(b.network)}
+                        className={`${networkCardClass(b.network)}${
+                          checkoutOpen && selection?.bundleCode === b.bundleCode
+                            ? " ncard-selected"
+                            : ""
+                        }`}
                         style={
                           activeNetworkLock
                             ? { opacity: 0.55, pointerEvents: "none" }
@@ -1560,9 +1566,9 @@ export default function SwiftHubStorefront() {
 
       {/* Slide-Up Bottom-Sheet Checkout Modal */}
       {checkoutOpen && selection && (
-        <div className="drawer-root" role="dialog" aria-modal="true">
+        <div className="drawer-root checkout-drawer-root" role="dialog" aria-modal="true">
           <div className="drawer-backdrop" onClick={() => setCheckoutOpen(false)} />
-          <div className="drawer-panel">
+          <div className="drawer-panel checkout-drawer-panel">
             <div className="drawer-header">
               <div>
                 <div style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 600 }}>
