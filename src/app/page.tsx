@@ -1571,29 +1571,6 @@ export default function SwiftHubStorefront() {
               );
             })()}
 
-            {/* AFA Section (hidden when AFA tab is already active) */}
-            {categoryTab !== "AFA" && (
-              <div id="afa" className="afa-panel">
-                <div style={{ maxWidth: "560px" }}>
-                  <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700 }}>
-                    MTN AFA Registration
-                  </h2>
-                  <p style={{ margin: "6px 0 0", fontSize: "0.9rem", color: "var(--muted)" }}>
-                    Register your MTN SIM with your Ghana Card details for discounted
-                    call rates and affordable data packages.
-                  </p>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                  <span className="mono" style={{ fontSize: "1.25rem", fontWeight: 700 }}>
-                    GHS {afaPrice.toFixed(2)}
-                  </span>
-                  <button type="button" className="btn btn-dark" onClick={openAfaCheckout}>
-                    Register
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Must Read Notice */}
             <section className="notice-card" aria-label="Before you order">
               <div className="notice-head">
