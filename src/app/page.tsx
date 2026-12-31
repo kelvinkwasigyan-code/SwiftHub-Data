@@ -1720,6 +1720,84 @@ export default function SwiftHubStorefront() {
                   </li>
                 </ul>
               </section>
+            ) : categoryTab === "AFA" ? (
+              <section className="notice-card" aria-label="How MTN AFA registration works">
+                <div className="notice-head">
+                  <div className="notice-title-wrap">
+                    <span className="notice-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <circle cx="9" cy="10" r="2" />
+                        <path d="M15 8h2" />
+                        <path d="M15 12h2" />
+                        <path d="M7 16h10" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+                        How MTN AFA Registration Works
+                      </h2>
+                      <p style={{ margin: "2px 0 0", fontSize: "0.8125rem", color: "var(--muted)" }}>
+                        Requirements, activation time &amp; how to use AFA
+                      </p>
+                    </div>
+                  </div>
+                  <span className="notice-pill">AFA Guide</span>
+                </div>
+
+                <ul className="notice-list">
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">1</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>What You Need:</strong>{" "}
+                      An active <strong>MTN Ghana SIM</strong> (registered in your name) and a
+                      valid <strong>Ghana Card</strong> (<span className="mono">GHA-XXXXXXXXX-X</span>),
+                      plus your full name, date of birth, town, and occupation.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">2</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Submit Exact Details:</strong>{" "}
+                      Click <strong>Register for AFA</strong> above and enter your Ghana Card
+                      details and MTN number accurately before completing payment.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">3</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Processing Time:</strong>{" "}
+                      Registrations are processed during working hours (typically{" "}
+                      <strong>10 mins – 24 hrs</strong>). Late-evening submissions complete the
+                      next business morning.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">4</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Confirm Activation:</strong>{" "}
+                      Once approved, you will receive an MTN confirmation SMS—or dial{" "}
+                      <span className="mono">*1848#</span> on your MTN line to check your AFA menu.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">5</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>AFA Benefits:</strong>{" "}
+                      Enjoy discounted MTN-to-MTN call rates and affordable community voice &amp;
+                      data packages directly via <span className="mono">*1848#</span>.
+                    </span>
+                  </li>
+                  <li className="notice-item">
+                    <span className="notice-check" aria-hidden="true">6</span>
+                    <span>
+                      <strong style={{ color: "var(--ink)" }}>Track Registration Anytime:</strong>{" "}
+                      Check live approval status in <strong>Track Order</strong> using your{" "}
+                      <span className="mono">SHD-...</span> order reference or phone number.
+                    </span>
+                  </li>
+                </ul>
+              </section>
             ) : (
               <section className="notice-card" aria-label="Before you order">
                 <div className="notice-head">
