@@ -278,6 +278,24 @@ export function SwiftCareWidget() {
               autoComplete="off"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onFocus={() => {
+                const sync = () => {
+                  if (window.innerWidth > 640) return;
+                  const vv = window.visualViewport;
+                  const vpH = vv ? vv.height : window.innerHeight;
+                  const vpTop = vv ? vv.offsetTop : 0;
+                  setMobileVp({
+                    top: Math.round(vpTop + 8),
+                    height: Math.max(220, Math.round(vpH - 16)),
+                  });
+                  if (msgsRef.current) {
+                    msgsRef.current.scrollTop = msgsRef.current.scrollHeight;
+                  }
+                };
+                requestAnimationFrame(sync);
+                setTimeout(sync, 150);
+                setTimeout(sync, 350);
+              }}
             />
             <button id="shd-chat-send" type="submit" disabled={sending}>
               Send

@@ -2011,9 +2011,40 @@ html[data-theme="dark"] #shd-chat-input {
   }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 639px) {
+  .footer {
+    padding: 24px 0 18px;
+    font-size: 0.8rem;
+  }
+
   .footer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 14px;
+  }
+
+  .footer-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-desc {
+    max-width: 100%;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .footer-heading {
+    margin: 0 0 8px;
+    font-size: 0.7rem;
+  }
+
+  .footer-list {
+    gap: 5px;
+  }
+
+  .footer-bottom {
+    margin-top: 18px;
+    padding-top: 12px;
+    font-size: 0.72rem;
   }
 }
 
