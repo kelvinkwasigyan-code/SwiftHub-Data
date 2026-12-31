@@ -40,6 +40,7 @@ interface CheckoutBody {
   bundleCode?: string;
   network?: NetworkCode;
   recipientPhone?: string;
+  customerName?: string;
   customerEmail?: string;
   quantity?: number;
   airtimeAmountGhs?: number;
@@ -112,10 +113,17 @@ export async function POST(req: Request) {
       );
     }
 
-    const email = (body.customerEmail || user?.email || "").trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const rawName = (body.customerName || user?.full_name || "").trim();
+    const rawEmail = (body.customerEmail || user?.email || "").trim().toLowerCase();
+    const cleanPhoneSlug = (body.recipientPhone || "").replace(/\D/g, "") || "customer";
+    const email =
+      rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
+        ? rawEmail
+        : `${cleanPhoneSlug}@guest.swifthubdata.com`;
+
+    if (!rawName && !rawEmail) {
       return NextResponse.json(
-        { error: "Please enter a valid email address for your receipt." },
+        { error: "Please enter your name to continue." },
         { status: 400 }
       );
     }

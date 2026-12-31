@@ -162,7 +162,10 @@ export default function SwiftHubStorefront() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selection, setSelection] = useState<CheckoutSelection | null>(null);
   const [coPhone, setCoPhone] = useState("");
-  const [coEmail, setCoEmail] = useState("");
+  const [savedCustomerName, setSavedCustomerName] = useState("");
+  const [coNameInput, setCoNameInput] = useState("");
+  const [menuNameDraft, setMenuNameDraft] = useState("");
+  const [menuNameSavedMsg, setMenuNameSavedMsg] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [smartcardNumber, setSmartcardNumber] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"PAYSTACK" | "WALLET">("PAYSTACK");
@@ -279,12 +282,26 @@ export default function SwiftHubStorefront() {
       .then((r) => r.json() as Promise<CatalogResponse>)
       .then((data) => {
         setCatalog(data);
-        if (data.user?.email) setCoEmail(data.user.email);
+        if (data.user?.full_name) {
+          try {
+            if (!localStorage.getItem("shd_customer_name")) {
+              setSavedCustomerName(data.user.full_name);
+              setMenuNameDraft(data.user.full_name);
+            }
+          } catch {
+            // ignore
+          }
+        }
       })
       .catch(() => null);
 
     Promise.resolve().then(() => {
       try {
+        const storedName = localStorage.getItem("shd_customer_name") || "";
+        if (storedName) {
+          setSavedCustomerName(storedName);
+          setMenuNameDraft(storedName);
+        }
         const saved = localStorage.getItem(STORAGE_IDS_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as string[];
@@ -447,6 +464,21 @@ export default function SwiftHubStorefront() {
         storedRef = undefined;
       }
 
+      const effectiveName = (savedCustomerName || coNameInput).trim();
+      if (!effectiveName) {
+        setCoError("Please enter your name to continue.");
+        return;
+      }
+      if (!savedCustomerName) {
+        setSavedCustomerName(effectiveName);
+        setMenuNameDraft(effectiveName);
+        try {
+          localStorage.setItem("shd_customer_name", effectiveName);
+        } catch {
+          // ignore
+        }
+      }
+
       const payload =
         selection.serviceType === "AFA"
           ? {
@@ -454,7 +486,8 @@ export default function SwiftHubStorefront() {
               bundleCode: selection.bundleCode,
               network: "MTN",
               recipientPhone: afaPhone,
-              customerEmail: coEmail,
+              customerName: effectiveName,
+              customerEmail: catalog?.user?.email || undefined,
               referralCode: storedRef,
               idempotencyKey,
               afaDetails: {
@@ -470,7 +503,8 @@ export default function SwiftHubStorefront() {
               bundleCode: selection.bundleCode,
               network: selection.network,
               recipientPhone: coPhone || undefined,
-              customerEmail: coEmail,
+              customerName: effectiveName,
+              customerEmail: catalog?.user?.email || undefined,
               quantity: selection.serviceType === "CHECKER" ? quantity : 1,
               smartcardNumber:
                 selection.serviceType === "SUBSCRIPTION"
@@ -537,6 +571,21 @@ export default function SwiftHubStorefront() {
       }
     }
 
+    const effectiveName = (savedCustomerName || coNameInput).trim();
+    if (!effectiveName) {
+      setCoError("Please enter your name to continue.");
+      return;
+    }
+    if (!savedCustomerName) {
+      setSavedCustomerName(effectiveName);
+      setMenuNameDraft(effectiveName);
+      try {
+        localStorage.setItem("shd_customer_name", effectiveName);
+      } catch {
+        // ignore
+      }
+    }
+
     setCoSubmitting(true);
     try {
       let storedRef: string | undefined;
@@ -553,7 +602,8 @@ export default function SwiftHubStorefront() {
               bundleCode: selection.bundleCode,
               network: "MTN",
               recipientPhone: afaPhone,
-              customerEmail: coEmail,
+              customerName: effectiveName,
+              customerEmail: catalog?.user?.email || undefined,
               paymentMethod,
               referralCode: storedRef,
               idempotencyKey,
@@ -570,7 +620,8 @@ export default function SwiftHubStorefront() {
               bundleCode: selection.bundleCode,
               network: selection.network,
               recipientPhone: coPhone || undefined,
-              customerEmail: coEmail,
+              customerName: effectiveName,
+              customerEmail: catalog?.user?.email || undefined,
               quantity: selection.serviceType === "CHECKER" ? quantity : 1,
               smartcardNumber:
                 selection.serviceType === "SUBSCRIPTION"
@@ -1747,19 +1798,53 @@ export default function SwiftHubStorefront() {
                   </div>
                 )}
 
-                <div>
-                  <label htmlFor="co-email" className="field-label">
-                    Email Address (for PDF receipt &amp; PINs)
-                  </label>
-                  <input
-                    id="co-email"
-                    type="email"
-                    className="input"
-                    placeholder="you@example.com"
-                    value={coEmail}
-                    onChange={(e) => setCoEmail(e.target.value)}
-                  />
-                </div>
+                {!savedCustomerName ? (
+                  <div>
+                    <label htmlFor="co-name" className="field-label">
+                      Your Name (saved for future orders)
+                    </label>
+                    <input
+                      id="co-name"
+                      type="text"
+                      className="input"
+                      placeholder="e.g. Kwame Boateng"
+                      value={coNameInput}
+                      onChange={(e) => setCoNameInput(e.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      padding: "10px 12px",
+                      borderRadius: "10px",
+                      border: "1px solid var(--border)",
+                      background: "var(--bg)",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase" }}>
+                        Customer Name
+                      </div>
+                      <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--ink)" }}>
+                        {savedCustomerName}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm whitespace-nowrap"
+                      onClick={() => {
+                        setCheckoutOpen(false);
+                        setMenuOpen(true);
+                      }}
+                    >
+                      Change in Menu
+                    </button>
+                  </div>
+                )}
 
                 {catalog?.user && (
                   <div>
@@ -2336,6 +2421,49 @@ export default function SwiftHubStorefront() {
                 </div>
               )}
             </div>
+
+            {/* Customer Name Profile Editor */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const trimmed = menuNameDraft.trim();
+                if (!trimmed) return;
+                setSavedCustomerName(trimmed);
+                setCoNameInput(trimmed);
+                try {
+                  localStorage.setItem("shd_customer_name", trimmed);
+                } catch {
+                  // ignore
+                }
+                setMenuNameSavedMsg(true);
+                setTimeout(() => setMenuNameSavedMsg(false), 2000);
+              }}
+              className="stat-box"
+              style={{ padding: "12px 14px", display: "grid", gap: "8px" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <label htmlFor="menu-cust-name" className="field-label" style={{ margin: 0 }}>
+                  Your Name
+                </label>
+                {menuNameSavedMsg && (
+                  <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#059669" }}>
+                    Saved
+                  </span>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <input
+                  id="menu-cust-name"
+                  className="input"
+                  placeholder="Enter your name"
+                  value={menuNameDraft}
+                  onChange={(e) => setMenuNameDraft(e.target.value)}
+                />
+                <button type="submit" className="btn btn-dark btn-sm whitespace-nowrap">
+                  Save
+                </button>
+              </div>
+            </form>
 
             {/* Agent Portal Link */}
             <Link
