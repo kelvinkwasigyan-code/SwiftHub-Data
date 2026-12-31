@@ -887,6 +887,11 @@ select {
   line-height: 1.45;
 }
 
+.service-grid .ncard-body::before {
+  display: none !important;
+  content: none !important;
+}
+
 @media (max-width: 639px) {
   .topbar-inner {
     height: 60px;
