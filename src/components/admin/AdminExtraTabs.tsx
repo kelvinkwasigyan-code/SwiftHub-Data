@@ -26,6 +26,8 @@ export function PricingTab() {
   const [packages, setPackages] = useState<PricingRow[]>([]);
   const [retailDraft, setRetailDraft] = useState<Record<string, string>>({});
   const [agentDraft, setAgentDraft] = useState<Record<string, string>>({});
+  const [networkFilter, setNetworkFilter] = useState<"ALL" | "MTN" | "TELECEL" | "AIRTELTIGO">("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [msg, setMsg] = useState<{ type: "warn" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -98,23 +100,48 @@ export function PricingTab() {
 
   if (!unlocked) {
     return (
-      <div className="stat-box" style={{ maxWidth: "420px", padding: "22px" }}>
-        <h2 style={{ margin: "0 0 6px", fontSize: "1.1rem", fontWeight: 700 }}>
-          Password-Locked Pricing Editor
-        </h2>
-        <p style={{ margin: "0 0 14px", fontSize: "0.84rem", color: "var(--muted)" }}>
-          Confirm your Admin password to unlock Storefront retail and Agent base
-          price editing.
-        </p>
-        <form onSubmit={handleUnlock} style={{ display: "grid", gap: "12px" }}>
-          <input
-            type="password"
-            className="input"
-            placeholder="Admin Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+      <div
+        style={{
+          maxWidth: "440px",
+          width: "100%",
+          borderRadius: "16px",
+          border: "1px solid #E2E8F0",
+          background: "#FFFFFF",
+          overflow: "hidden",
+          boxShadow: "0 10px 28px -12px rgba(15, 23, 42, 0.14)",
+          minWidth: 0,
+        }}
+      >
+        <div
+          style={{
+            background: "linear-gradient(135deg, #0F172A 0%, #172554 100%)",
+            color: "#FFFFFF",
+            padding: "16px 20px",
+            borderBottom: "2px solid #FFCC00",
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 700 }}>
+            Password-Locked Pricing Editor
+          </h2>
+          <p style={{ margin: "4px 0 0", fontSize: "0.78rem", color: "#CBD5E1" }}>
+            Confirm your Admin password to unlock Storefront retail &amp; Agent base price editing.
+          </p>
+        </div>
+        <form onSubmit={handleUnlock} style={{ padding: "20px", display: "grid", gap: "12px" }}>
+          <div>
+            <label htmlFor="pricing-unlock-pw" className="field-label">
+              Admin Password
+            </label>
+            <input
+              id="pricing-unlock-pw"
+              type="password"
+              className="input"
+              placeholder="Enter admin password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
           {msg && (
             <div className={msg.type === "error" ? "alert-error" : "alert-warn"}>
               {msg.text}
@@ -122,7 +149,7 @@ export function PricingTab() {
           )}
           <button
             type="submit"
-            className="btn btn-dark whitespace-nowrap"
+            className="btn ops-btn-amber whitespace-nowrap"
             disabled={busy}
           >
             {busy ? "Verifying..." : "Unlock Pricing Editor"}
@@ -132,37 +159,218 @@ export function PricingTab() {
     );
   }
 
+  const filteredPackages = packages.filter((p) => {
+    if (networkFilter !== "ALL" && p.network.toUpperCase() !== networkFilter) {
+      return false;
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.bundleCode.toLowerCase().includes(q) ||
+        p.network.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const netBadge = (net: string) => {
+    const u = net.toUpperCase();
+    if (u === "MTN") return { bg: "#FEF9C3", color: "#854D0E", border: "#FDE047" };
+    if (u === "TELECEL") return { bg: "#FEE2E2", color: "#991B1B", border: "#FCA5A5" };
+    return { bg: "#DBEAFE", color: "#1E40AF", border: "#93C5FD" };
+  };
+
   return (
-    <form onSubmit={handleSavePricing} style={{ display: "grid", gap: "16px", minWidth: 0 }}>
+    <form
+      onSubmit={handleSavePricing}
+      style={{ display: "grid", gap: "16px", minWidth: 0, maxWidth: "100%", overflowX: "hidden" }}
+    >
+      {/* Header Banner */}
+      <div
+        style={{
+          background: "linear-gradient(135deg, #0F172A 0%, #172554 100%)",
+          color: "#FFFFFF",
+          borderRadius: "16px",
+          padding: "16px 18px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+            Pricing Matrix ({filteredPackages.length})
+          </h2>
+          <p style={{ margin: "3px 0 0", fontSize: "0.78rem", color: "#CBD5E1" }}>
+            Retail &amp; Agent base prices are protected against selling below wholesale cost.
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="whitespace-nowrap"
+            onClick={() => setUnlocked(false)}
+            style={{
+              height: "36px",
+              padding: "0 12px",
+              borderRadius: "10px",
+              border: "1px solid rgba(255,255,255,0.22)",
+              background: "rgba(255,255,255,0.08)",
+              color: "#FFFFFF",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Lock
+          </button>
+          <button
+            type="submit"
+            className="btn ops-btn-amber whitespace-nowrap"
+            disabled={busy}
+          >
+            {busy ? "Saving..." : "Save All Prices"}
+          </button>
+        </div>
+      </div>
+
       {msg && (
         <div className={msg.type === "error" ? "alert-error" : "alert-warn"}>
           {msg.text}
         </div>
       )}
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Network</th>
-              <th>Package</th>
-              <th>Wholesale Cost</th>
-              <th>Retail (GHS)</th>
-              <th>Agent Base (GHS)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {packages.map((p) => (
-              <tr key={p.bundleCode}>
-                <td>{p.network}</td>
-                <td>{p.name}</td>
-                <td className="mono">GHS {p.wholesaleGhs.toFixed(2)}</td>
-                <td>
+
+      {/* Filter & Search Bar */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "10px",
+          alignItems: "center",
+          justifyContent: "space-between",
+          minWidth: 0,
+        }}
+      >
+        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+          {(["ALL", "MTN", "TELECEL", "AIRTELTIGO"] as const).map((net) => {
+            const active = networkFilter === net;
+            return (
+              <button
+                key={net}
+                type="button"
+                className={`btn btn-sm whitespace-nowrap ${
+                  active ? "btn-dark" : "btn-outline"
+                }`}
+                onClick={() => setNetworkFilter(net)}
+              >
+                {net === "AIRTELTIGO" ? "AT" : net}
+              </button>
+            );
+          })}
+        </div>
+        <input
+          type="search"
+          className="input"
+          placeholder="Search package..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={{ maxWidth: "240px", flex: "1 1 180px" }}
+        />
+      </div>
+
+      {/* Zero-Horizontal-Scroll Responsive Card Grid */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))",
+          gap: "12px",
+          minWidth: 0,
+        }}
+      >
+        {filteredPackages.map((p) => {
+          const badge = netBadge(p.network);
+          const retailVal = Number(retailDraft[p.bundleCode] ?? p.retailGhs);
+          const agentVal = Number(agentDraft[p.bundleCode] ?? p.agentGhs);
+          const retailMargin = Number.isFinite(retailVal) ? retailVal - p.wholesaleGhs : 0;
+          const agentMargin = Number.isFinite(agentVal) ? agentVal - p.wholesaleGhs : 0;
+
+          return (
+            <div
+              key={p.bundleCode}
+              style={{
+                background: "#FFFFFF",
+                border: "1px solid #E2E8F0",
+                borderRadius: "14px",
+                padding: "14px",
+                display: "grid",
+                gap: "10px",
+                minWidth: 0,
+                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                  <span
+                    style={{
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "9999px",
+                      background: badge.bg,
+                      color: badge.color,
+                      border: `1px solid ${badge.border}`,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {p.network}
+                  </span>
+                  <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0F172A" }}>
+                    {p.name}
+                  </span>
+                </div>
+                <span
+                  style={{
+                    fontSize: "0.73rem",
+                    fontWeight: 600,
+                    color: "#64748B",
+                    fontVariantNumeric: "tabular-nums slashed-zero",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Cost: GHS {p.wholesaleGhs.toFixed(2)}
+                </span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", minWidth: 0 }}>
+                <div style={{ minWidth: 0 }}>
+                  <label
+                    htmlFor={`ret-${p.bundleCode}`}
+                    className="field-label"
+                    style={{ fontSize: "0.74rem", marginBottom: "4px" }}
+                  >
+                    Retail (GHS)
+                  </label>
                   <input
+                    id={`ret-${p.bundleCode}`}
                     type="number"
                     step="0.01"
                     min={p.wholesaleGhs}
-                    className="input mono"
-                    style={{ maxWidth: "100px", padding: "6px 8px" }}
+                    className="input"
+                    style={{
+                      padding: "7px 9px",
+                      fontVariantNumeric: "tabular-nums slashed-zero",
+                    }}
                     value={retailDraft[p.bundleCode] ?? ""}
                     onChange={(e) =>
                       setRetailDraft((prev) => ({
@@ -171,14 +379,37 @@ export function PricingTab() {
                       }))
                     }
                   />
-                </td>
-                <td>
+                  <div
+                    style={{
+                      marginTop: "3px",
+                      fontSize: "0.7rem",
+                      fontWeight: 600,
+                      color: retailMargin < 0 ? "#BE123C" : "#047857",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {retailMargin >= 0 ? `+GHS ${retailMargin.toFixed(2)}` : `Below cost`}
+                  </div>
+                </div>
+
+                <div style={{ minWidth: 0 }}>
+                  <label
+                    htmlFor={`agt-${p.bundleCode}`}
+                    className="field-label"
+                    style={{ fontSize: "0.74rem", marginBottom: "4px" }}
+                  >
+                    Agent Base (GHS)
+                  </label>
                   <input
+                    id={`agt-${p.bundleCode}`}
                     type="number"
                     step="0.01"
                     min={p.wholesaleGhs}
-                    className="input mono"
-                    style={{ maxWidth: "100px", padding: "6px 8px" }}
+                    className="input"
+                    style={{
+                      padding: "7px 9px",
+                      fontVariantNumeric: "tabular-nums slashed-zero",
+                    }}
                     value={agentDraft[p.bundleCode] ?? ""}
                     onChange={(e) =>
                       setAgentDraft((prev) => ({
@@ -187,20 +418,22 @@ export function PricingTab() {
                       }))
                     }
                   />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div>
-        <button
-          type="submit"
-          className="btn btn-primary whitespace-nowrap"
-          disabled={busy}
-        >
-          {busy ? "Saving..." : "Save All Prices"}
-        </button>
+                  <div
+                    style={{
+                      marginTop: "3px",
+                      fontSize: "0.7rem",
+                      fontWeight: 600,
+                      color: agentMargin < 0 ? "#BE123C" : "#047857",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {agentMargin >= 0 ? `+GHS ${agentMargin.toFixed(2)}` : `Below cost`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </form>
   );
