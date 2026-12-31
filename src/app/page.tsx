@@ -1261,7 +1261,7 @@ export default function SwiftHubStorefront() {
             )}
 
             {categoryTab === "CHECKER" && (
-              <div className="bundle-grid">
+              <div className="service-grid">
                 {(catalog?.checkers || []).map((chk) => {
                   const displayPrice = isAgent ? chk.agentPriceGhs : chk.priceGhs;
                   return (
@@ -1277,21 +1277,21 @@ export default function SwiftHubStorefront() {
                         })
                       }
                     >
-                      <span aria-hidden="true" className="ncard-bar" />
-                      <div className="ncard-top">
-                        <span className="ncard-pill">
-                          <span className="ncard-dot" />
-                          {chk.code}
-                        </span>
-                        <span className="ncard-validity">Instant PIN</span>
-                      </div>
-                      <div className="ncard-mid">
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-                            {chk.name}
-                          </div>
-                          <p className="ncard-sub">{chk.description}</p>
+                      <div className="ncard-body">
+                        <div className="ncard-top">
+                          <span className="ncard-pill">
+                            <span className="ncard-dot" />
+                            {chk.code}
+                          </span>
+                          <span className="ncard-validity">Instant PIN</span>
                         </div>
+                        <div>
+                          <h3 className="service-card-title">{chk.name}</h3>
+                          <p className="service-card-desc">{chk.description}</p>
+                        </div>
+                      </div>
+
+                      <div className="ncard-footer">
                         <div>
                           <p className="ncard-price-label">Price</p>
                           <p className="ncard-price mono">
@@ -1299,17 +1299,29 @@ export default function SwiftHubStorefront() {
                             {displayPrice.toFixed(2)}
                           </p>
                         </div>
+                        <button
+                          type="button"
+                          className="ncard-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openSelection({
+                              serviceType: "CHECKER",
+                              bundleCode: chk.code,
+                              name: chk.name,
+                              unitPriceGhs: displayPrice,
+                            });
+                          }}
+                        >
+                          Buy Checker
+                          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path
+                              fillRule="evenodd"
+                              d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
                       </div>
-                      <button type="button" className="ncard-btn">
-                        Buy Checker
-                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                          <path
-                            fillRule="evenodd"
-                            d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
                     </div>
                   );
                 })}
@@ -1317,13 +1329,19 @@ export default function SwiftHubStorefront() {
             )}
 
             {categoryTab === "SUBSCRIPTION" && (
-              <div className="bundle-grid">
+              <div className="service-grid">
                 {(catalog?.subscriptions || []).map((sub) => {
                   const displayPrice = isAgent ? sub.agentPriceGhs : sub.priceGhs;
+                  const providerKey = sub.provider.toLowerCase();
+                  const cardTone = providerKey.includes("gotv")
+                    ? "ncard-telecel"
+                    : providerKey.includes("startimes")
+                    ? "ncard-mtn"
+                    : "ncard-at";
                   return (
                     <div
                       key={sub.id}
-                      className="ncard ncard-at"
+                      className={`ncard ${cardTone}`}
                       onClick={() =>
                         openSelection({
                           serviceType: "SUBSCRIPTION",
@@ -1333,21 +1351,21 @@ export default function SwiftHubStorefront() {
                         })
                       }
                     >
-                      <span aria-hidden="true" className="ncard-bar" />
-                      <div className="ncard-top">
-                        <span className="ncard-pill">
-                          <span className="ncard-dot" />
-                          {sub.provider}
-                        </span>
-                        <span className="ncard-validity">{sub.duration}</span>
-                      </div>
-                      <div className="ncard-mid">
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-                            {sub.name}
-                          </div>
-                          <p className="ncard-sub">{sub.description}</p>
+                      <div className="ncard-body">
+                        <div className="ncard-top">
+                          <span className="ncard-pill">
+                            <span className="ncard-dot" />
+                            {sub.provider}
+                          </span>
+                          <span className="ncard-validity">{sub.duration}</span>
                         </div>
+                        <div>
+                          <h3 className="service-card-title">{sub.name}</h3>
+                          <p className="service-card-desc">{sub.description}</p>
+                        </div>
+                      </div>
+
+                      <div className="ncard-footer">
                         <div>
                           <p className="ncard-price-label">Price</p>
                           <p className="ncard-price mono">
@@ -1355,17 +1373,29 @@ export default function SwiftHubStorefront() {
                             {displayPrice.toFixed(2)}
                           </p>
                         </div>
+                        <button
+                          type="button"
+                          className="ncard-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openSelection({
+                              serviceType: "SUBSCRIPTION",
+                              bundleCode: sub.id,
+                              name: sub.name,
+                              unitPriceGhs: displayPrice,
+                            });
+                          }}
+                        >
+                          Renew TV
+                          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path
+                              fillRule="evenodd"
+                              d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
                       </div>
-                      <button type="button" className="ncard-btn">
-                        Renew TV
-                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                          <path
-                            fillRule="evenodd"
-                            d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
                     </div>
                   );
                 })}
