@@ -136,6 +136,15 @@
   color: #94a3b8 !important;
 }
 
+[data-theme="dark"] .seg-btn.active-mtn {
+  color: #0b1120 !important;
+}
+
+[data-theme="dark"] .seg-btn.active-telecel,
+[data-theme="dark"] .seg-btn.active-at {
+  color: #ffffff !important;
+}
+
 [data-theme="dark"] .service-tab.active {
   background: rgba(59, 130, 246, 0.24) !important;
   color: #eff6ff !important;
@@ -879,17 +888,22 @@ select {
   }
 
   .ncard-price {
-    font-size: 0.98rem;
+    font-size: 0.9rem;
+  }
+
+  .ncard-cur {
+    font-size: 0.65rem;
+    margin-right: 2px;
   }
 
   .ncard-footer {
-    padding: 8px 11px;
-    gap: 6px;
+    padding: 8px 9px;
+    gap: 4px;
   }
 
   .ncard-btn {
-    padding: 6px 10px;
-    font-size: 0.74rem;
+    padding: 5px 8px;
+    font-size: 0.7rem;
   }
 
   .ncard-mtn .ncard-body::before,
@@ -995,8 +1009,9 @@ select {
 [data-theme="dark"] .ncard-mtn .ncard-body::before,
 [data-theme="dark"] .ncard-telecel .ncard-body::before,
 [data-theme="dark"] .ncard-at .ncard-body::before {
-  mix-blend-mode: normal;
-  opacity: 0.22;
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+  opacity: 0.24;
 }
 
 .ncard-body > * {
