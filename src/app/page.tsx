@@ -1,0 +1,2501 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  CustomerWalletModal,
+  type CustomerWalletProfile,
+  type CustomerWalletTx,
+} from "@/components/CustomerWalletModal";
+import type {
+  CheckerProduct,
+  DataPackage,
+  NetworkCode,
+  PriceTier,
+  ServiceType,
+  SubscriptionProduct,
+} from "@/lib/catalog";
+import { calculateCheckoutBreakdown } from "@/lib/pricing";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+type CategoryTab = "DATA" | "AFA" | "CHECKER" | "SUBSCRIPTION";
+
+interface CatalogUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  wallet_balance_pesewas: number;
+  referral_code: string;
+}
+
+interface CatalogResponse {
+  mode: string;
+  paystackFeePercent: number;
+  supportHours: string;
+  priceTier: PriceTier;
+  networkLocks?: Array<{
+    network: string;
+    is_locked: boolean;
+    maintenance_message: string | null;
+  }>;
+  user: CatalogUser | null;
+  dataPackages: DataPackage[];
+  checkers: CheckerProduct[];
+  subscriptions: SubscriptionProduct[];
+  afa: {
+    bundleCode: string;
+    name: string;
+    priceGhs: number;
+    agentPriceGhs: number;
+    description: string;
+  };
+  airtime: {
+    minGhs: number;
+    maxGhs: number;
+    agentDiscountPercent: number;
+  };
+}
+
+interface CheckoutSelection {
+  serviceType: ServiceType;
+  bundleCode: string;
+  network?: NetworkCode;
+  name: string;
+  unitPriceGhs: number;
+}
+
+interface TrackedOrder {
+  id: string;
+  service_type: string;
+  network: NetworkCode | null;
+  package_name: string;
+  recipient_phone: string | null;
+  subtotal_pesewas?: number;
+  fee_pesewas?: number;
+  amount_pesewas: number;
+  status: string;
+  credentials?: {
+    vouchers?: Array<{ serial_number: string; pin: string }>;
+    voucher_code?: string;
+  } | null;
+  credentialsLocked?: boolean;
+  failure_reason?: string | null;
+}
+
+const PREFIX_MAP: Record<NetworkCode, string[]> = {
+  MTN: ["024", "054", "055", "059", "053", "025"],
+  TELECEL: ["020", "050"],
+  AIRTELTIGO: ["027", "057", "026", "056"],
+};
+
+const STORAGE_IDS_KEY = "swift_hub_recent_order_ids_v1";
+const REF_STORAGE_KEY = "swift_hub_ref_code_v1";
+
+function detectNetwork(phone: string): NetworkCode | null {
+  if (!phone || phone.length < 3) return null;
+  const prefix = phone.slice(0, 3);
+  for (const [net, prefixes] of Object.entries(PREFIX_MAP) as Array<
+    [NetworkCode, string[]]
+  >) {
+    if (prefixes.includes(prefix)) return net;
+  }
+  return null;
+}
+
+function networkName(net: NetworkCode | null | undefined): string {
+  if (net === "MTN") return "MTN";
+  if (net === "TELECEL") return "Telecel";
+  if (net === "AIRTELTIGO") return "AirtelTigo";
+  return "";
+}
+
+function networkCardClass(net: NetworkCode): string {
+  if (net === "MTN") return "ncard ncard-mtn";
+  if (net === "TELECEL") return "ncard ncard-telecel";
+  return "ncard ncard-at";
+}
+
+function tabActiveClass(key: NetworkCode, activeNet: NetworkCode): string {
+  if (activeNet !== key) return "seg-btn";
+  if (key === "MTN") return "seg-btn active-mtn";
+  if (key === "TELECEL") return "seg-btn active-telecel";
+  return "seg-btn active-at";
+}
+
+function formatGhanaCard(raw: string): string {
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!clean.startsWith("GHA")) return clean;
+  const rest = clean.slice(3, 13);
+  let out = "GHA";
+  if (rest.length > 0) out += "-" + rest.slice(0, 9);
+  if (rest.length > 9) out += "-" + rest.slice(9, 10);
+  return out;
+}
+
+function mapStatusToStage(status: string): "Received" | "Processing" | "Delivered" {
+  if (status === "DELIVERED") return "Delivered";
+  if (status === "PAID_PROCESSING" || status === "PROCESSING_SUPPLIER") {
+    return "Processing";
+  }
+  return "Received";
+}
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `IDEM-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export default function SwiftHubStorefront() {
+  const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
+  const [categoryTab, setCategoryTab] = useState<CategoryTab>("DATA");
+  const [activeNetwork, setActiveNetwork] = useState<NetworkCode>("MTN");
+
+  // Checkout Bottom Sheet
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [selection, setSelection] = useState<CheckoutSelection | null>(null);
+  const [coPhone, setCoPhone] = useState("");
+  const [coEmail, setCoEmail] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [smartcardNumber, setSmartcardNumber] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"PAYSTACK" | "WALLET">("PAYSTACK");
+  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [coError, setCoError] = useState<string | null>(null);
+  const [coSubmitting, setCoSubmitting] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+
+  // AFA Fields
+  const [afaName, setAfaName] = useState("");
+  const [afaPhone, setAfaPhone] = useState("");
+  const [afaCard, setAfaCard] = useState("");
+  const [afaDob, setAfaDob] = useState("");
+  const [afaTown, setAfaTown] = useState("");
+  const [afaOccupation, setAfaOccupation] = useState("");
+
+  // Receipt Drawer
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [receiptOrder, setReceiptOrder] = useState<TrackedOrder | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+
+  // Tracker Drawer
+  const [trackerOpen, setTrackerOpen] = useState(false);
+  const [trackerInput, setTrackerInput] = useState("");
+  const [trackerEmail, setTrackerEmail] = useState("");
+  const [trackerResult, setTrackerResult] = useState<TrackedOrder | null>(null);
+  const [trackerError, setTrackerError] = useState<string | null>(null);
+  const [trackerLoading, setTrackerLoading] = useState(false);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+
+  // Customer Wallet
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [customerWallet, setCustomerWallet] =
+    useState<CustomerWalletProfile | null>(null);
+  const [customerWalletTxs, setCustomerWalletTxs] = useState<CustomerWalletTx[]>([]);
+  const [confettiDeposit, setConfettiDeposit] = useState<{
+    creditedPesewas: number;
+    newBalancePesewas: number;
+  } | null>(null);
+
+  // Navbar Features: Dark Mode, Announcements, Order Notifications, Hamburger Menu
+  const [darkMode, setDarkMode] = useState(false);
+  const [announcement, setAnnouncement] = useState<{
+    id: string;
+    message: string;
+    createdAt: string;
+  } | null>(null);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [installNote, setInstallNote] = useState<string | null>(null);
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+  }, []);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const anyOverlayOpen =
+    checkoutOpen ||
+    showPolicyModal ||
+    receiptOpen ||
+    trackerOpen ||
+    walletModalOpen ||
+    Boolean(confettiDeposit) ||
+    announcementOpen ||
+    notifOpen ||
+    menuOpen;
+
+  useEffect(() => {
+    if (anyOverlayOpen) {
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
+    };
+  }, [anyOverlayOpen]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - doc.clientHeight;
+      if (scrollable <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / scrollable)));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % 3);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/services/catalog")
+      .then((r) => r.json() as Promise<CatalogResponse>)
+      .then((data) => {
+        setCatalog(data);
+        if (data.user?.email) setCoEmail(data.user.email);
+      })
+      .catch(() => null);
+
+    Promise.resolve().then(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_IDS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as string[];
+          if (Array.isArray(parsed)) setRecentIds(parsed);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get("ref");
+    if (refParam) {
+      try {
+        localStorage.setItem(REF_STORAGE_KEY, refParam.trim().toUpperCase());
+      } catch {
+        // ignore
+      }
+    }
+
+    fetch("/api/announcements/public")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (d: {
+          announcement?: { id: string; message: string; createdAt: string } | null;
+        } | null) => {
+          if (d?.announcement) setAnnouncement(d.announcement);
+        }
+      )
+      .catch(() => null);
+
+    try {
+      const savedTheme = localStorage.getItem("shd_theme");
+      if (savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        Promise.resolve().then(() => setDarkMode(true));
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch("/api/wallet/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((wData: { wallet?: CustomerWalletProfile; transactions?: CustomerWalletTx[] } | null) => {
+        if (wData?.wallet) {
+          setCustomerWallet(wData.wallet);
+          setCustomerWalletTxs(wData.transactions || []);
+        }
+      })
+      .catch(() => null);
+
+    const wdepRef = params.get("wdep_ref");
+    if (wdepRef) {
+      window.history.replaceState({}, "", window.location.pathname);
+      fetch("/api/wallet/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: wdepRef }),
+      })
+        .then((r) => r.json())
+        .then(
+          (vData: {
+            ok?: boolean;
+            creditedPesewas?: number;
+            newBalancePesewas?: number;
+            wallet?: CustomerWalletProfile;
+            transactions?: CustomerWalletTx[];
+          }) => {
+            if (vData.ok && vData.wallet) {
+              setCustomerWallet(vData.wallet);
+              setCustomerWalletTxs(vData.transactions || []);
+              setConfettiDeposit({
+                creditedPesewas: vData.creditedPesewas || 0,
+                newBalancePesewas: vData.newBalancePesewas || vData.wallet.balance_pesewas,
+              });
+            }
+          }
+        )
+        .catch(() => null);
+      return;
+    }
+
+    const paystackRef = params.get("reference") || params.get("trxref");
+    if (!paystackRef) return;
+
+    window.history.replaceState({}, "", window.location.pathname);
+    let cancelled = false;
+
+    fetch(`/api/orders/verify/${encodeURIComponent(paystackRef)}`)
+      .then(async (res) => {
+        const data = (await res.json()) as TrackedOrder & { error?: string };
+        if (cancelled) return;
+        setReceiptOpen(true);
+        if (!res.ok) {
+          setReceiptError(data.error || "Payment could not be verified.");
+        } else {
+          setReceiptOrder(data);
+          try {
+            const existing = JSON.parse(
+              localStorage.getItem(STORAGE_IDS_KEY) || "[]"
+            ) as string[];
+            const next = [data.id, ...existing.filter((x) => x !== data.id)].slice(
+              0,
+              6
+            );
+            localStorage.setItem(STORAGE_IDS_KEY, JSON.stringify(next));
+            setRecentIds(next);
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReceiptOpen(true);
+          setReceiptError("Network error while confirming payment.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isAgent = catalog?.priceTier === "AGENT";
+
+  function openSelection(sel: CheckoutSelection) {
+    setSelection(sel);
+    setCoPhone("");
+    setQuantity(1);
+    setSmartcardNumber("");
+    setPaymentMethod("PAYSTACK");
+    setIdempotencyKey(makeIdempotencyKey());
+    setCoError(null);
+    setCheckoutOpen(true);
+  }
+
+  function openAfaCheckout() {
+    const afaPrice = isAgent
+      ? catalog?.afa.agentPriceGhs ?? 17.5
+      : catalog?.afa.priceGhs ?? 20;
+    openSelection({
+      serviceType: "AFA",
+      bundleCode: catalog?.afa.bundleCode || "MTN-AFA",
+      network: "MTN",
+      name: "MTN AFA Registration",
+      unitPriceGhs: afaPrice,
+    });
+  }
+
+  async function handleCustomerWalletPay() {
+    if (!selection || !customerWallet) return;
+    setCoError(null);
+    setCoSubmitting(true);
+    try {
+      let storedRef: string | undefined;
+      try {
+        storedRef = localStorage.getItem(REF_STORAGE_KEY) || undefined;
+      } catch {
+        storedRef = undefined;
+      }
+
+      const payload =
+        selection.serviceType === "AFA"
+          ? {
+              serviceType: "AFA",
+              bundleCode: selection.bundleCode,
+              network: "MTN",
+              recipientPhone: afaPhone,
+              customerEmail: coEmail,
+              referralCode: storedRef,
+              idempotencyKey,
+              afaDetails: {
+                full_name: afaName,
+                id_number: afaCard,
+                dob: afaDob,
+                town: afaTown,
+                occupation: afaOccupation,
+              },
+            }
+          : {
+              serviceType: selection.serviceType,
+              bundleCode: selection.bundleCode,
+              network: selection.network,
+              recipientPhone: coPhone || undefined,
+              customerEmail: coEmail,
+              quantity: selection.serviceType === "CHECKER" ? quantity : 1,
+              smartcardNumber:
+                selection.serviceType === "SUBSCRIPTION"
+                  ? smartcardNumber
+                  : undefined,
+              referralCode: storedRef,
+              idempotencyKey,
+            };
+
+      const res = await fetch("/api/wallet/spend", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json()) as {
+        orderId?: string;
+        order?: TrackedOrder;
+        wallet?: CustomerWalletProfile;
+        transactions?: CustomerWalletTx[];
+        error?: string;
+      };
+
+      if (!res.ok || !data.orderId) {
+        setCoError(data.error || "Unable to complete wallet payment.");
+        return;
+      }
+
+      if (data.wallet) setCustomerWallet(data.wallet);
+      if (data.transactions) setCustomerWalletTxs(data.transactions);
+      const nextIds = [
+        data.orderId,
+        ...recentIds.filter((x) => x !== data.orderId),
+      ].slice(0, 6);
+      setRecentIds(nextIds);
+      try {
+        localStorage.setItem(STORAGE_IDS_KEY, JSON.stringify(nextIds));
+      } catch {
+        // ignore
+      }
+      setCheckoutOpen(false);
+      if (data.order) {
+        setReceiptOrder(data.order);
+        setReceiptOpen(true);
+      }
+    } catch {
+      setCoError("Network error while processing wallet payment.");
+    } finally {
+      setCoSubmitting(false);
+    }
+  }
+
+  async function submitCheckout() {
+    if (!selection || coSubmitting) return;
+    setCoError(null);
+
+    if (selection.serviceType === "DATA" || selection.serviceType === "AIRTIME") {
+      if (!/^0\d{9}$/.test(coPhone)) {
+        setCoError("Please enter a valid 10-digit Ghana phone number (e.g. 0241234567).");
+        return;
+      }
+    }
+
+    setCoSubmitting(true);
+    try {
+      let storedRef: string | undefined;
+      try {
+        storedRef = localStorage.getItem(REF_STORAGE_KEY) || undefined;
+      } catch {
+        storedRef = undefined;
+      }
+
+      const payload =
+        selection.serviceType === "AFA"
+          ? {
+              serviceType: "AFA",
+              bundleCode: selection.bundleCode,
+              network: "MTN",
+              recipientPhone: afaPhone,
+              customerEmail: coEmail,
+              paymentMethod,
+              referralCode: storedRef,
+              idempotencyKey,
+              afaDetails: {
+                full_name: afaName,
+                id_number: afaCard,
+                dob: afaDob,
+                town: afaTown,
+                occupation: afaOccupation,
+              },
+            }
+          : {
+              serviceType: selection.serviceType,
+              bundleCode: selection.bundleCode,
+              network: selection.network,
+              recipientPhone: coPhone || undefined,
+              customerEmail: coEmail,
+              quantity: selection.serviceType === "CHECKER" ? quantity : 1,
+              smartcardNumber:
+                selection.serviceType === "SUBSCRIPTION"
+                  ? smartcardNumber
+                  : undefined,
+              paymentMethod,
+              referralCode: storedRef,
+              idempotencyKey,
+            };
+
+      const res = await fetch("/api/orders/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json()) as {
+        orderId?: string;
+        paidWithWallet?: boolean;
+        authorization_url?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        setCoError(data.error || "Unable to complete checkout.");
+        return;
+      }
+
+      if (data.paidWithWallet && data.orderId) {
+        setCheckoutOpen(false);
+        const verifyRes = await fetch(
+          `/api/orders/verify/${encodeURIComponent(data.orderId)}`
+        );
+        const receipt = (await verifyRes.json()) as TrackedOrder;
+        setReceiptOrder(receipt);
+        setReceiptOpen(true);
+        return;
+      }
+
+      if (!data.authorization_url) {
+        setCoError("Paystack did not return a checkout URL.");
+        return;
+      }
+
+      window.location.href = data.authorization_url;
+    } catch {
+      setCoError("Network error while starting checkout.");
+    } finally {
+      setCoSubmitting(false);
+    }
+  }
+
+  async function performTrackerSearch(orderId: string) {
+    const q = orderId.trim();
+    if (!q) return;
+    setTrackerLoading(true);
+    setTrackerError(null);
+    setTrackerResult(null);
+
+    try {
+      const qs = trackerEmail.trim()
+        ? `?email=${encodeURIComponent(trackerEmail.trim())}`
+        : "";
+      const res = await fetch(`/api/orders/track/${encodeURIComponent(q)}${qs}`);
+      const data = (await res.json()) as TrackedOrder & { error?: string };
+      if (!res.ok) {
+        setTrackerError(data.error || "Order not found.");
+      } else {
+        setTrackerResult(data);
+      }
+    } catch {
+      setTrackerError("Failed to look up order.");
+    } finally {
+      setTrackerLoading(false);
+    }
+  }
+
+  const allBundles = catalog?.dataPackages || [];
+  const filteredBundles = allBundles.filter((b) => b.network === activeNetwork);
+  const activeNetworkLock = catalog?.networkLocks?.find(
+    (l) => l.network === activeNetwork && l.is_locked
+  );
+  const activeTabIndex = (["MTN", "TELECEL", "AIRTELTIGO"] as NetworkCode[]).indexOf(
+    activeNetwork
+  );
+  const indicatorClass =
+    activeNetwork === "MTN"
+      ? "seg-indicator seg-indicator-mtn"
+      : activeNetwork === "TELECEL"
+      ? "seg-indicator seg-indicator-telecel"
+      : "seg-indicator seg-indicator-at";
+
+  const coDetected = detectNetwork(coPhone);
+  const afaPrice = isAgent
+    ? catalog?.afa.agentPriceGhs ?? 17.5
+    : catalog?.afa.priceGhs ?? 20;
+
+  const subtotalGhs = selection
+    ? selection.serviceType === "CHECKER"
+      ? selection.unitPriceGhs * quantity
+      : selection.unitPriceGhs
+    : 0;
+  const breakdown = calculateCheckoutBreakdown(
+    Math.round(subtotalGhs * 100),
+    catalog?.paystackFeePercent ?? 1.95,
+    paymentMethod
+  );
+
+  return (
+    <div style={{ minHeight: "100svh", display: "flex", flexDirection: "column" }}>
+      {/* Top Bar */}
+      <header className="topbar">
+        <div className="container topbar-inner">
+          <Link href="/" className="brand">
+            <Image
+              src="/logo.jpg"
+              alt="SWIFTHUB DATA"
+              width={68}
+              height={48}
+              className="brand-logo"
+              priority
+            />
+            <span>Swift Hub Data</span>
+          </Link>
+
+          <nav className="nav" aria-label="Primary navigation">
+            <a href="#bundles" onClick={() => setCategoryTab("DATA")}>
+              Bundles
+            </a>
+            <a href="#afa">AFA Registration</a>
+            <Link href="/agent">
+              {catalog?.user ? `Agent (${catalog.user.full_name.split(" ")[0]})` : "Agent Portal"}
+            </Link>
+          </nav>
+
+          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+            <button
+              type="button"
+              className="icon-nav-btn"
+              onClick={() => setAnnouncementOpen(true)}
+              aria-label="Announcements"
+              title="Announcements"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m3 11 18-5v12L3 14v-3z" />
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+              </svg>
+              {announcement && <span className="icon-nav-dot" />}
+            </button>
+
+            <button
+              type="button"
+              className="icon-nav-btn"
+              onClick={() => setNotifOpen(true)}
+              aria-label="Order Notifications"
+              title="Order Notifications"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              {recentIds.length > 0 && (
+                <span className="icon-nav-badge">{recentIds.length}</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="icon-nav-btn"
+              onClick={() => {
+                const next = !darkMode;
+                setDarkMode(next);
+                if (next) {
+                  document.documentElement.setAttribute("data-theme", "dark");
+                  try {
+                    localStorage.setItem("shd_theme", "dark");
+                  } catch {
+                    // ignore
+                  }
+                } else {
+                  document.documentElement.removeAttribute("data-theme");
+                  try {
+                    localStorage.setItem("shd_theme", "light");
+                  } catch {
+                    // ignore
+                  }
+                }
+              }}
+              aria-label="Toggle Dark Mode"
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {darkMode ? (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="icon-nav-btn"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open Navigation Menu"
+              title="Menu"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div className="scroll-progress-track" aria-hidden="true">
+          <div
+            className="scroll-progress-bar"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
+      </header>
+
+      <main style={{ flex: 1 }}>
+        {/* Hero Carousel Banner */}
+        <section className="intro" aria-label="Featured highlights">
+          <div className="container">
+            <div className="hero-banner-shell">
+              <div
+                style={{
+                  display: "flex",
+                  transform: `translateX(-${heroSlide * 100}%)`,
+                  transition: "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                {[
+                  {
+                    src: "/carousel-instant.jpg",
+                    alt: "Buy Data & Airtime Instantly — Fast. Secure. Affordable.",
+                    badge: "Instant Delivery",
+                    title: "90-Day Data & Airtime, Delivered Fast",
+                    desc: "Checkout MTN, Telecel & AirtelTigo bundles in seconds with 1-tap Wallet or MoMo.",
+                    href: "#catalog",
+                    cta: "Buy Data Now →",
+                    onClick: undefined as (() => void) | undefined,
+                  },
+                  {
+                    src: "/carousel-agent.jpg",
+                    alt: "Become an Agent — Sell Data, Airtime & Mobile Money",
+                    badge: "Agent Program",
+                    title: "Become an Agent & Earn Daily",
+                    desc: "Access wholesale reseller rates, your own branded storefront link & MoMo payouts.",
+                    href: "/agent",
+                    cta: "Register as Agent →",
+                    onClick: undefined as (() => void) | undefined,
+                  },
+                  {
+                    src: "/carousel-checkers.jpg",
+                    alt: "Checkers & TV — WAEC & BECE Result Checkers and TV Subscriptions",
+                    badge: "Digital Services",
+                    title: "WAEC, BECE Checkers & TV Subs",
+                    desc: "Get instant result checker PINs plus DStv, GOtv & StarTimes renewals anytime.",
+                    href: "#catalog",
+                    cta: "Checkers & TV →",
+                    onClick: () => setCategoryTab("CHECKER"),
+                  },
+                ].map((slide, idx) => (
+                  <div key={slide.src} className="hero-banner-slide">
+                    <div className="hero-banner-copy">
+                      <span className="hero-banner-kicker">{slide.badge}</span>
+                      <h2 className="hero-banner-title">{slide.title}</h2>
+                      <p className="hero-banner-desc">{slide.desc}</p>
+                      <div>
+                        {slide.href === "/agent" ? (
+                          <Link
+                            href="/agent"
+                            className="btn btn-sm whitespace-nowrap"
+                            style={{
+                              background: "#FFCC00",
+                              color: "#0F172A",
+                              border: "1px solid #EAB308",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {slide.cta}
+                          </Link>
+                        ) : (
+                          <a
+                            href={slide.href}
+                            onClick={slide.onClick}
+                            className="btn btn-sm whitespace-nowrap"
+                            style={{
+                              background: "#FFCC00",
+                              color: "#0F172A",
+                              border: "1px solid #EAB308",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {slide.cta}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="hero-banner-media">
+                      <Image
+                        src={slide.src}
+                        alt={slide.alt}
+                        width={1200}
+                        height={800}
+                        priority={idx === 0}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "contain",
+                          display: "block",
+                          borderRadius: "10px",
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Compact Slide Indicator Dots */}
+            <div
+              className="hero-dots"
+              role="tablist"
+              aria-label="Banner slides"
+              style={{
+                justifyContent: "center",
+                marginTop: "10px",
+                paddingBottom: "8px",
+              }}
+            >
+              {[0, 1, 2].map((idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={heroSlide === idx}
+                  aria-label={`Slide ${idx + 1}`}
+                  className={`hero-dot ${heroSlide === idx ? "active" : ""}`}
+                  onClick={() => setHeroSlide(idx)}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Quick Actions Strip */}
+        <section className="quick-strip" aria-label="Quick actions">
+          <div className="container">
+            <div className="quick-grid">
+              <button
+                type="button"
+                className="quick-tile"
+                onClick={() => setTrackerOpen(true)}
+              >
+                <span className="quick-icon quick-icon-blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="quick-title">Track Order</span>
+                  <span className="quick-sub mono">
+                    {recentIds.length > 0 ? `${recentIds.length} saved` : "Status lookup"}
+                  </span>
+                </span>
+              </button>
+
+              <Link href="/agent" className="quick-tile">
+                <span className="quick-icon quick-icon-yellow">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 12v10H4V12" />
+                    <path d="M2 7h20v5H2z" />
+                    <path d="M12 22V7" />
+                    <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                    <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                  </svg>
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="quick-title">Earn Free Data</span>
+                  <span className="quick-sub">Referral rewards</span>
+                </span>
+              </Link>
+
+              <Link href="/agent" className="quick-tile">
+                <span className="quick-icon quick-icon-dark">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <path d="M16 12h4" />
+                  </svg>
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="quick-title">Agent Wallet</span>
+                  <span className="quick-sub">
+                    {catalog?.user
+                      ? `GHS ${(catalog.user.wallet_balance_pesewas / 100).toFixed(2)}`
+                      : "Reseller rates"}
+                  </span>
+                </span>
+              </Link>
+
+              <a
+                href="https://wa.me/233246309543"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="quick-tile"
+              >
+                <span className="quick-icon quick-icon-green">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="quick-title">Support</span>
+                  <span className="quick-sub mono">0246309543</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Catalog */}
+        <section id="bundles" className="catalog-section">
+          <div className="container">
+            {/* Service Switcher */}
+            <div className="service-bar" role="tablist" aria-label="Product categories">
+              {(
+                [
+                  { key: "DATA", label: "Data" },
+                  { key: "AFA", label: "AFA" },
+                  { key: "CHECKER", label: "Checkers" },
+                  { key: "SUBSCRIPTION", label: "TV" },
+                ] as Array<{ key: CategoryTab; label: string }>
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={categoryTab === tab.key}
+                  className={`service-tab ${categoryTab === tab.key ? "active" : ""}`}
+                  onClick={() => setCategoryTab(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {categoryTab === "DATA" && (
+              <>
+                <div className="filter-bar">
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700 }}>
+                      90-Day Data Bundles
+                    </h2>
+                    <p style={{ margin: "2px 0 0", fontSize: "0.875rem", color: "var(--muted)" }}>
+                      {isAgent
+                        ? "Showing discounted Agent reseller rates."
+                        : "Select a network and package to pay."}
+                    </p>
+                  </div>
+
+                  <div role="tablist" aria-label="Filter by network" className="segmented">
+                    <span
+                      aria-hidden="true"
+                      className={indicatorClass}
+                      style={{ transform: `translateX(${activeTabIndex * 100}%)` }}
+                    />
+                    {(
+                      [
+                        { key: "MTN", label: "MTN" },
+                        { key: "TELECEL", label: "Telecel" },
+                        { key: "AIRTELTIGO", label: "AirtelTigo" },
+                      ] as Array<{ key: NetworkCode; label: string }>
+                    ).map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeNetwork === t.key}
+                        className={tabActiveClass(t.key, activeNetwork)}
+                        onClick={() => setActiveNetwork(t.key)}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {activeNetworkLock && (
+                  <div className="alert-warn" style={{ marginBottom: "16px" }}>
+                    <strong>Maintenance Lock:</strong>{" "}
+                    {activeNetworkLock.maintenance_message ||
+                      `${networkName(activeNetwork)} is temporarily locked for maintenance.`}
+                  </div>
+                )}
+
+                <div key={activeNetwork} className="bundle-grid">
+                  {filteredBundles.map((b) => {
+                    const displayPrice = isAgent ? b.agentPriceGhs : b.priceGhs;
+                    return (
+                      <div
+                        key={b.code}
+                        className={networkCardClass(b.network)}
+                        style={
+                          activeNetworkLock
+                            ? { opacity: 0.55, pointerEvents: "none" }
+                            : undefined
+                        }
+                        onClick={() =>
+                          !activeNetworkLock &&
+                          openSelection({
+                            serviceType: "DATA",
+                            bundleCode: b.bundleCode,
+                            network: b.network,
+                            name: `${b.label || networkName(b.network)} ${b.volume}`,
+                            unitPriceGhs: displayPrice,
+                          })
+                        }
+                      >
+                        <div className="ncard-body">
+                          <div className="ncard-top">
+                            <span className="ncard-pill">
+                              <span className="ncard-dot" />
+                              {b.label || networkName(b.network)}
+                            </span>
+                            <span className="ncard-validity">{b.validity}</span>
+                          </div>
+
+                          <div className="ncard-mid">
+                            <p className="ncard-size mono">{b.volume}</p>
+                          </div>
+                        </div>
+
+                        <div className="ncard-footer">
+                          <div>
+                            <p className="ncard-price-label">Price</p>
+                            <p className="ncard-price mono">
+                              <span className="ncard-cur">GHS</span>
+                              {displayPrice.toFixed(2)}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="ncard-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openSelection({
+                                serviceType: "DATA",
+                                bundleCode: b.bundleCode,
+                                network: b.network,
+                                name: `${b.label || networkName(b.network)} ${b.volume}`,
+                                unitPriceGhs: displayPrice,
+                              });
+                            }}
+                          >
+                            Buy
+                            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path
+                                fillRule="evenodd"
+                                d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {categoryTab === "AFA" && (
+              <div className="afa-panel" style={{ marginTop: 0 }}>
+                <div style={{ maxWidth: "560px" }}>
+                  <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700 }}>
+                    MTN AFA Registration
+                  </h2>
+                  <p style={{ margin: "6px 0 0", fontSize: "0.9rem", color: "var(--muted)" }}>
+                    Register your MTN SIM with your Ghana Card details for discounted
+                    call rates and affordable data packages.
+                  </p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                  <span className="mono" style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                    GHS {afaPrice.toFixed(2)}
+                  </span>
+                  <button type="button" className="btn btn-dark" onClick={openAfaCheckout}>
+                    Register
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {categoryTab === "CHECKER" && (
+              <div className="bundle-grid">
+                {(catalog?.checkers || []).map((chk) => {
+                  const displayPrice = isAgent ? chk.agentPriceGhs : chk.priceGhs;
+                  return (
+                    <div
+                      key={chk.code}
+                      className="ncard ncard-mtn"
+                      onClick={() =>
+                        openSelection({
+                          serviceType: "CHECKER",
+                          bundleCode: chk.code,
+                          name: chk.name,
+                          unitPriceGhs: displayPrice,
+                        })
+                      }
+                    >
+                      <span aria-hidden="true" className="ncard-bar" />
+                      <div className="ncard-top">
+                        <span className="ncard-pill">
+                          <span className="ncard-dot" />
+                          {chk.code}
+                        </span>
+                        <span className="ncard-validity">Instant PIN</span>
+                      </div>
+                      <div className="ncard-mid">
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: "1.05rem" }}>
+                            {chk.name}
+                          </div>
+                          <p className="ncard-sub">{chk.description}</p>
+                        </div>
+                        <div>
+                          <p className="ncard-price-label">Price</p>
+                          <p className="ncard-price mono">
+                            <span className="ncard-cur">GHS</span>
+                            {displayPrice.toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                      <button type="button" className="ncard-btn">
+                        Buy Checker
+                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <path
+                            fillRule="evenodd"
+                            d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {categoryTab === "SUBSCRIPTION" && (
+              <div className="bundle-grid">
+                {(catalog?.subscriptions || []).map((sub) => {
+                  const displayPrice = isAgent ? sub.agentPriceGhs : sub.priceGhs;
+                  return (
+                    <div
+                      key={sub.id}
+                      className="ncard ncard-at"
+                      onClick={() =>
+                        openSelection({
+                          serviceType: "SUBSCRIPTION",
+                          bundleCode: sub.id,
+                          name: sub.name,
+                          unitPriceGhs: displayPrice,
+                        })
+                      }
+                    >
+                      <span aria-hidden="true" className="ncard-bar" />
+                      <div className="ncard-top">
+                        <span className="ncard-pill">
+                          <span className="ncard-dot" />
+                          {sub.provider}
+                        </span>
+                        <span className="ncard-validity">{sub.duration}</span>
+                      </div>
+                      <div className="ncard-mid">
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: "1.05rem" }}>
+                            {sub.name}
+                          </div>
+                          <p className="ncard-sub">{sub.description}</p>
+                        </div>
+                        <div>
+                          <p className="ncard-price-label">Price</p>
+                          <p className="ncard-price mono">
+                            <span className="ncard-cur">GHS</span>
+                            {displayPrice.toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                      <button type="button" className="ncard-btn">
+                        Renew TV
+                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <path
+                            fillRule="evenodd"
+                            d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* AFA Section (hidden when AFA tab is already active) */}
+            {categoryTab !== "AFA" && (
+              <div id="afa" className="afa-panel">
+                <div style={{ maxWidth: "560px" }}>
+                  <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700 }}>
+                    MTN AFA Registration
+                  </h2>
+                  <p style={{ margin: "6px 0 0", fontSize: "0.9rem", color: "var(--muted)" }}>
+                    Register your MTN SIM with your Ghana Card details for discounted
+                    call rates and affordable data packages.
+                  </p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                  <span className="mono" style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                    GHS {afaPrice.toFixed(2)}
+                  </span>
+                  <button type="button" className="btn btn-dark" onClick={openAfaCheckout}>
+                    Register
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Must Read Notice */}
+            <section className="notice-card" aria-label="Before you order">
+              <div className="notice-head">
+                <div className="notice-title-wrap">
+                  <span className="notice-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="M12 8v4" />
+                      <path d="M12 16h.01" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+                      Before You Order
+                    </h2>
+                    <p style={{ margin: "2px 0 0", fontSize: "0.8125rem", color: "var(--muted)" }}>
+                      Quick guidelines for smooth delivery
+                    </p>
+                  </div>
+                </div>
+                <span className="notice-pill">Must Read</span>
+              </div>
+
+              <ul className="notice-list">
+                <li className="notice-item">
+                  <span className="notice-check" aria-hidden="true">✓</span>
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>90-Day Validity:</strong> All
+                    mobile data packages remain valid for 90 days and start dispatching
+                    right after payment confirmation.
+                  </span>
+                </li>
+                <li className="notice-item">
+                  <span className="notice-check" aria-hidden="true">✓</span>
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>Clear Loan Balances:</strong>{" "}
+                    Confirm the recipient SIM has no unpaid airtime or data loan before
+                    checkout.
+                  </span>
+                </li>
+                <li className="notice-item">
+                  <span className="notice-check" aria-hidden="true">✓</span>
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>Standard SIMs Only:</strong>{" "}
+                    Bundles are not compatible with Turbonet, Broadband router SIMs, or
+                    EVD/Merchant lines.
+                  </span>
+                </li>
+                <li className="notice-item">
+                  <span className="notice-check" aria-hidden="true">✓</span>
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>Avoid Duplicate Orders:</strong>{" "}
+                    Allow an in-progress order on a phone number to complete before
+                    placing another for that same number.
+                  </span>
+                </li>
+                <li className="notice-item">
+                  <span className="notice-check" aria-hidden="true">✓</span>
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>Check Number &amp; Network:</strong>{" "}
+                    Verify all 10 digits (including ported numbers) before paying.
+                    Completed deliveries to a wrong number cannot be reversed.
+                  </span>
+                </li>
+                <li className="notice-item">
+                  <span className="notice-check" aria-hidden="true">✓</span>
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>Live Tracking:</strong>{" "}
+                    Peak network traffic can occasionally add a few minutes—track any
+                    order anytime with your <span className="mono">SHD-...</span> ID.
+                  </span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="footer">
+        <div className="container">
+          <div className="footer-grid">
+            <div>
+              <div className="brand" style={{ color: "#ffffff", marginBottom: "10px" }}>
+                <Image
+                  src="/logo.jpg"
+                  alt="SWIFTHUB DATA"
+                  width={48}
+                  height={34}
+                  className="brand-logo"
+                />
+                <span>SWIFTHUB DATA</span>
+              </div>
+              <p className="footer-desc">
+                90-day MTN, Telecel, and AirtelTigo data bundles, result
+                checkers, TV subscriptions, and MTN AFA registration in Ghana.
+              </p>
+            </div>
+
+            <div>
+              <h3 className="footer-heading">Services</h3>
+              <ul className="footer-list">
+                <li>
+                  <a
+                    href="#bundles"
+                    className="footer-link"
+                    onClick={() => {
+                      setCategoryTab("DATA");
+                      setActiveNetwork("MTN");
+                    }}
+                  >
+                    MTN 90-Day Bundles
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#bundles"
+                    className="footer-link"
+                    onClick={() => {
+                      setCategoryTab("DATA");
+                      setActiveNetwork("TELECEL");
+                    }}
+                  >
+                    Telecel 90-Day Bundles
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#bundles"
+                    className="footer-link"
+                    onClick={() => setCategoryTab("AFA")}
+                  >
+                    MTN AFA Registration
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#bundles"
+                    className="footer-link"
+                    onClick={() => setCategoryTab("CHECKER")}
+                  >
+                    WAEC / BECE Checkers
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#bundles"
+                    className="footer-link"
+                    onClick={() => setCategoryTab("SUBSCRIPTION")}
+                  >
+                    TV Subscriptions (DStv / GOtv)
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="footer-heading">Support</h3>
+              <ul className="footer-list">
+                <li>
+                  <a
+                    href="https://wa.me/233246309543"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-link mono"
+                  >
+                    WhatsApp: 0246309543
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://wa.me/233246947549"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-link mono"
+                  >
+                    WhatsApp: 0246947549
+                  </a>
+                </li>
+                <li>
+                  <a href="mailto:agbovesimon22@gmail.com" className="footer-link">
+                    agbovesimon22@gmail.com
+                  </a>
+                </li>
+                <li style={{ color: "#94a3b8" }}>
+                  {catalog?.supportHours || "Daily: 7:00 AM – 10:00 PM GMT"}
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="footer-heading">Portals</h3>
+              <ul className="footer-list">
+                <li>
+                  <Link href="/agent" className="footer-link">
+                    Agent / Reseller Portal →
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className="footer-link"
+                    onClick={() => setTrackerOpen(true)}
+                  >
+                    Track Order
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className="footer-link"
+                    onClick={() => setWalletModalOpen(true)}
+                  >
+                    Customer Wallet →
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="footer-bottom">
+            <span>© {new Date().getFullYear()} SWIFTHUB DATA. All rights reserved.</span>
+            <div style={{ display: "flex", gap: "18px", flexWrap: "wrap" }}>
+              <Link href="/refund-policy" className="footer-link">
+                Refund &amp; Wrong-Number Policy
+              </Link>
+              <Link href="/terms" className="footer-link">
+                Terms of Service
+              </Link>
+              <Link href="/privacy" className="footer-link">
+                Privacy Policy
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Slide-Up Bottom-Sheet Checkout Modal */}
+      {checkoutOpen && selection && (
+        <div className="drawer-root" role="dialog" aria-modal="true">
+          <div className="drawer-backdrop" onClick={() => setCheckoutOpen(false)} />
+          <div className="drawer-panel">
+            <div className="drawer-header">
+              <div>
+                <div style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 600 }}>
+                  {selection.serviceType} · {isAgent ? "Agent Tier" : "Retail Tier"}
+                </div>
+                <h3 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700 }}>
+                  {selection.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setCheckoutOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="drawer-body">
+              {/* Fee Breakdown */}
+              <div
+                style={{
+                  padding: "14px",
+                  borderRadius: "10px",
+                  background: "var(--bg)",
+                  border: "1px solid var(--border)",
+                  display: "grid",
+                  gap: "6px",
+                  fontSize: "0.875rem",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ color: "var(--muted)" }}>Subtotal</span>
+                  <span className="mono">GHS {(breakdown.subtotalPesewas / 100).toFixed(2)}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ color: "var(--muted)" }}>
+                    Paystack Fee ({breakdown.feePercent}%)
+                  </span>
+                  <span className="mono">GHS {(breakdown.feePesewas / 100).toFixed(2)}</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingTop: "6px",
+                    borderTop: "1px solid var(--border)",
+                    fontWeight: 700,
+                    fontSize: "1rem",
+                  }}
+                >
+                  <span>Total</span>
+                  <span className="mono">GHS {(breakdown.totalPesewas / 100).toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gap: "12px" }}>
+                {selection.serviceType === "CHECKER" && (
+                  <div>
+                    <label htmlFor="chk-qty" className="field-label">Quantity (1–10)</label>
+                    <input
+                      id="chk-qty"
+                      type="number"
+                      min={1}
+                      max={10}
+                      className="input mono"
+                      value={quantity}
+                      onChange={(e) =>
+                        setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))
+                      }
+                    />
+                  </div>
+                )}
+
+                {selection.serviceType === "SUBSCRIPTION" && (
+                  <div>
+                    <label htmlFor="tv-iuc" className="field-label">
+                      Smartcard / IUC Number
+                    </label>
+                    <input
+                      id="tv-iuc"
+                      className="input mono"
+                      placeholder="Enter decoder IUC / Smartcard"
+                      value={smartcardNumber}
+                      onChange={(e) => setSmartcardNumber(e.target.value)}
+                    />
+                  </div>
+                )}
+
+                {selection.serviceType === "AFA" ? (
+                  <>
+                    <div>
+                      <label htmlFor="afa-name" className="field-label">Full Name (Ghana Card)</label>
+                      <input
+                        id="afa-name"
+                        className="input"
+                        placeholder="Kwame Mensah"
+                        value={afaName}
+                        onChange={(e) => setAfaName(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="afa-phone" className="field-label">MTN Phone Number</label>
+                      <input
+                        id="afa-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder="0241234567"
+                        value={afaPhone}
+                        onChange={(e) =>
+                          setAfaPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                        }
+                        className="input mono"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="afa-card" className="field-label">Ghana Card Number</label>
+                      <input
+                        id="afa-card"
+                        maxLength={15}
+                        placeholder="GHA-XXXXXXXXX-X"
+                        value={afaCard}
+                        onChange={(e) => setAfaCard(formatGhanaCard(e.target.value))}
+                        className="input mono"
+                      />
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                      <div>
+                        <label htmlFor="afa-dob" className="field-label">Date of Birth</label>
+                        <input
+                          id="afa-dob"
+                          type="date"
+                          className="input"
+                          value={afaDob}
+                          onChange={(e) => setAfaDob(e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="afa-town" className="field-label">Town / City</label>
+                        <input
+                          id="afa-town"
+                          className="input"
+                          placeholder="Accra"
+                          value={afaTown}
+                          onChange={(e) => setAfaTown(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="afa-occ" className="field-label">Occupation</label>
+                      <input
+                        id="afa-occ"
+                        className="input"
+                        placeholder="Trader"
+                        value={afaOccupation}
+                        onChange={(e) => setAfaOccupation(e.target.value)}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <label htmlFor="co-phone" className="field-label">
+                      Recipient Phone Number (10 digits)
+                    </label>
+                    <input
+                      id="co-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="0241234567"
+                      value={coPhone}
+                      onChange={(e) =>
+                        setCoPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                      }
+                      className="input mono"
+                    />
+                    {coDetected &&
+                      selection.network &&
+                      coDetected !== selection.network && (
+                        <div className="alert-warn" style={{ marginTop: "8px" }}>
+                          Prefix <span className="mono">{coPhone.slice(0, 3)}</span> is
+                          usually <strong>{networkName(coDetected)}</strong>, but you
+                          chose <strong>{networkName(selection.network)}</strong>.
+                          Ported numbers are fine—please confirm before paying.
+                        </div>
+                      )}
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="co-email" className="field-label">
+                    Email Address (for PDF receipt &amp; PINs)
+                  </label>
+                  <input
+                    id="co-email"
+                    type="email"
+                    className="input"
+                    placeholder="you@example.com"
+                    value={coEmail}
+                    onChange={(e) => setCoEmail(e.target.value)}
+                  />
+                </div>
+
+                {catalog?.user && (
+                  <div>
+                    <span className="field-label">Payment Method</span>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          paymentMethod === "PAYSTACK" ? "btn-dark" : "btn-outline"
+                        }`}
+                        onClick={() => setPaymentMethod("PAYSTACK")}
+                      >
+                        Paystack
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          paymentMethod === "WALLET" ? "btn-primary" : "btn-outline"
+                        }`}
+                        onClick={() => setPaymentMethod("WALLET")}
+                      >
+                        Agent Wallet (No Fee)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                  By paying, you agree to our{" "}
+                  <button
+                    type="button"
+                    className="nav-link-btn"
+                    style={{ textDecoration: "underline", color: "var(--ink)" }}
+                    onClick={() => setShowPolicyModal(true)}
+                  >
+                    Refund &amp; Wrong-Number Policy
+                  </button>
+                  .
+                </div>
+
+                {coError && <div className="alert-error">{coError}</div>}
+
+                <button
+                  type="button"
+                  className="btn btn-primary btn-full whitespace-nowrap"
+                  disabled={coSubmitting}
+                  onClick={submitCheckout}
+                >
+                  {coSubmitting
+                    ? "Processing..."
+                    : paymentMethod === "WALLET"
+                    ? `Pay GHS ${(breakdown.totalPesewas / 100).toFixed(2)} from Wallet`
+                    : `Pay GHS ${(breakdown.totalPesewas / 100).toFixed(2)}`}
+                </button>
+
+                {!catalog?.user && (
+                  customerWallet ? (
+                    customerWallet.balance_pesewas >= breakdown.subtotalPesewas ? (
+                      <button
+                        type="button"
+                        className="btn btn-dark btn-full whitespace-nowrap"
+                        disabled={coSubmitting}
+                        onClick={handleCustomerWalletPay}
+                      >
+                        {coSubmitting
+                          ? "Processing..."
+                          : `Pay with Wallet · GHS ${(breakdown.subtotalPesewas / 100).toFixed(2)} (1-Tap)`}
+                      </button>
+                    ) : (
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "10px",
+                          padding: "10px 12px",
+                          borderRadius: "10px",
+                          background: "var(--accent-soft)",
+                          border: "1px solid var(--accent-border)",
+                          fontSize: "0.82rem",
+                        }}
+                      >
+                        <span>
+                          Wallet balance:{" "}
+                          <strong className="mono">
+                            GHS {(customerWallet.balance_pesewas / 100).toFixed(2)}
+                          </strong>
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-dark btn-sm whitespace-nowrap"
+                          onClick={() => {
+                            setCheckoutOpen(false);
+                            setWalletModalOpen(true);
+                          }}
+                        >
+                          Top Up Wallet
+                        </button>
+                      </div>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-full whitespace-nowrap"
+                      onClick={() => {
+                        setCheckoutOpen(false);
+                        setWalletModalOpen(true);
+                      }}
+                    >
+                      Sign in to Customer Wallet (1-Tap Pay)
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-Checkout Refund & Wrong-Number Policy Modal */}
+      {showPolicyModal && (
+        <div className="drawer-root" role="dialog" aria-modal="true">
+          <div className="drawer-backdrop" onClick={() => setShowPolicyModal(false)} />
+          <div className="drawer-panel">
+            <div className="drawer-header">
+              <h3 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700 }}>
+                Refund &amp; Wrong-Number Policy
+              </h3>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setShowPolicyModal(false)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="drawer-body" style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: "var(--ink)" }}>Wrong Numbers:</strong> Data
+                bundles and airtime are dispatched automatically and cannot be
+                reversed once delivered. Double-check your 10-digit recipient number
+                before paying.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: "var(--ink)" }}>Failed Deliveries:</strong>{" "}
+                If your Paystack payment succeeded but delivery failed, contact
+                WhatsApp <span className="mono">0246309543</span> /{" "}
+                <span className="mono">0246947549</span> with your Order ID for an
+                immediate retry or refund.
+              </p>
+              <Link href="/refund-policy" className="btn btn-outline btn-sm">
+                Read Full Policy Page →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Receipt Drawer */}
+      {receiptOpen && (
+        <div className="drawer-root" role="dialog" aria-modal="true">
+          <div className="drawer-backdrop" onClick={() => setReceiptOpen(false)} />
+          <div className="drawer-panel">
+            <div className="drawer-header">
+              <h3 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700 }}>
+                Order Receipt
+              </h3>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setReceiptOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="drawer-body">
+              {receiptError && <div className="alert-error">{receiptError}</div>}
+              {receiptOrder && (
+                <>
+                  <div
+                    style={{
+                      padding: "16px",
+                      borderRadius: "10px",
+                      background: "var(--bg)",
+                      border: "1px solid var(--border)",
+                      display: "grid",
+                      gap: "8px",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span className="mono" style={{ fontWeight: 700 }}>
+                        {receiptOrder.id}
+                      </span>
+                      <span
+                        className={`status-pill ${
+                          receiptOrder.status === "DELIVERED"
+                            ? "status-delivered"
+                            : receiptOrder.status.startsWith("FAILED")
+                            ? "status-failed"
+                            : ""
+                        }`}
+                      >
+                        {receiptOrder.status}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 600 }}>{receiptOrder.package_name}</div>
+                    <div style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
+                      {receiptOrder.recipient_phone || ""} ·{" "}
+                      <span className="mono">
+                        GHS {(receiptOrder.amount_pesewas / 100).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {receiptOrder.credentials?.vouchers && (
+                    <div className="alert-warn">
+                      <strong>Result Checker PIN(s):</strong>
+                      {receiptOrder.credentials.vouchers.map((v, idx) => (
+                        <div key={idx} className="mono" style={{ marginTop: "6px" }}>
+                          #{idx + 1} Serial: <strong>{v.serial_number}</strong> | PIN:{" "}
+                          <strong>{v.pin}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {receiptOrder.credentials?.voucher_code && (
+                    <div className="alert-warn">
+                      <strong>Voucher / Token:</strong>{" "}
+                      <span className="mono">{receiptOrder.credentials.voucher_code}</span>
+                    </div>
+                  )}
+
+                  {receiptOrder.failure_reason && (
+                    <div className="alert-error">{receiptOrder.failure_reason}</div>
+                  )}
+
+                  <a
+                    href={`/api/orders/${encodeURIComponent(receiptOrder.id)}/receipt`}
+                    className="btn btn-dark btn-full"
+                  >
+                    Download PDF Receipt
+                  </a>
+
+                  <a
+                    href={`https://wa.me/233246309543?text=${encodeURIComponent(
+                      `Hello SWIFTHUB DATA Support, I need help with Order ${receiptOrder.id} (${receiptOrder.package_name}).`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary btn-full"
+                  >
+                    WhatsApp Support with Order ID
+                  </a>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Order Tracker Drawer */}
+      {trackerOpen && (
+        <div className="drawer-root" role="dialog" aria-modal="true">
+          <div className="drawer-backdrop" onClick={() => setTrackerOpen(false)} />
+          <div className="drawer-panel">
+            <div className="drawer-header">
+              <h3 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700 }}>
+                Track Order
+              </h3>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setTrackerOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="drawer-body">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  performTrackerSearch(trackerInput);
+                }}
+                style={{ display: "grid", gap: "10px" }}
+              >
+                <input
+                  className="input mono"
+                  placeholder="Order ID (e.g. SHD-...)"
+                  value={trackerInput}
+                  onChange={(e) => setTrackerInput(e.target.value)}
+                  required
+                />
+                <input
+                  type="email"
+                  className="input"
+                  placeholder="Checkout email (optional, unlocks PINs)"
+                  value={trackerEmail}
+                  onChange={(e) => setTrackerEmail(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-dark btn-full"
+                  disabled={trackerLoading}
+                >
+                  {trackerLoading ? "Searching..." : "Search Order"}
+                </button>
+              </form>
+
+              {trackerError && <div className="alert-error">{trackerError}</div>}
+
+              {trackerResult && (
+                <div
+                  style={{
+                    padding: "16px",
+                    borderRadius: "10px",
+                    background: "var(--bg)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span className="mono" style={{ fontWeight: 700 }}>
+                      {trackerResult.id}
+                    </span>
+                    <span
+                      className={`status-pill ${
+                        trackerResult.status === "DELIVERED"
+                          ? "status-delivered"
+                          : trackerResult.status.startsWith("FAILED")
+                          ? "status-failed"
+                          : ""
+                      }`}
+                    >
+                      {trackerResult.status}
+                    </span>
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>
+                    {trackerResult.package_name}
+                  </div>
+                  <div style={{ fontSize: "0.8125rem", color: "var(--muted)", marginTop: "4px" }}>
+                    {trackerResult.recipient_phone || "-"} ·{" "}
+                    <span className="mono">
+                      GHS {(trackerResult.amount_pesewas / 100).toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      paddingTop: "12px",
+                      borderTop: "1px solid var(--border)",
+                      display: "flex",
+                      gap: "8px",
+                    }}
+                  >
+                    {(["Received", "Processing", "Delivered"] as const).map(
+                      (stage, idx) => {
+                        const stageIdx = ["Received", "Processing", "Delivered"].indexOf(
+                          mapStatusToStage(trackerResult.status)
+                        );
+                        const done = idx <= stageIdx;
+                        return (
+                          <div key={stage} style={{ flex: 1, textAlign: "center" }}>
+                            <div
+                              style={{
+                                height: "5px",
+                                borderRadius: "999px",
+                                marginBottom: "6px",
+                                background: done ? "var(--accent-hover)" : "var(--border)",
+                              }}
+                            />
+                            <span
+                              style={{
+                                fontSize: "0.75rem",
+                                fontWeight: done ? 600 : 400,
+                                color: done ? "var(--ink)" : "var(--muted)",
+                              }}
+                            >
+                              {stage}
+                            </span>
+                          </div>
+                        );
+                      }
+                    )}
+                  </div>
+
+                  <a
+                    href={`/api/orders/${encodeURIComponent(trackerResult.id)}/receipt`}
+                    className="btn btn-outline btn-sm btn-full"
+                    style={{ marginTop: "12px" }}
+                  >
+                    Download PDF Receipt
+                  </a>
+                </div>
+              )}
+
+              {recentIds.length > 0 && (
+                <div>
+                  <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--muted)", marginBottom: "8px" }}>
+                    Recent Orders
+                  </div>
+                  <div style={{ display: "grid", gap: "8px" }}>
+                    {recentIds.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="btn btn-outline btn-sm mono"
+                        style={{ justifyContent: "space-between" }}
+                        onClick={() => {
+                          setTrackerInput(id);
+                          performTrackerSearch(id);
+                        }}
+                      >
+                        <span>{id}</span>
+                        <span>View</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      <CustomerWalletModal
+        open={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        wallet={customerWallet}
+        transactions={customerWalletTxs}
+        onWalletUpdated={(w, txs) => {
+          setCustomerWallet(w);
+          setCustomerWalletTxs(txs);
+        }}
+        confettiDeposit={confettiDeposit}
+        onDismissConfetti={() => setConfettiDeposit(null)}
+      />
+
+      {/* Announcements Modal */}
+      {announcementOpen && (
+        <div className="cw-modal-root" role="dialog" aria-modal="true">
+          <div className="cw-modal-backdrop" onClick={() => setAnnouncementOpen(false)} />
+          <div className="cw-modal-card" style={{ maxWidth: "400px" }}>
+            <div className="cw-hero-header" style={{ padding: "18px 20px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+                  Announcements
+                </h2>
+                <button
+                  type="button"
+                  className="cw-close-btn"
+                  onClick={() => setAnnouncementOpen(false)}
+                  aria-label="Close announcements"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div className="cw-body">
+              {announcement ? (
+                <div className="alert-warn" style={{ display: "grid", gap: "6px" }}>
+                  <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>
+                    {announcement.message}
+                  </div>
+                  <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.8 }}>
+                    Posted {new Date(announcement.createdAt).toLocaleString()}
+                  </div>
+                </div>
+              ) : (
+                <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.86rem" }}>
+                  All networks are running normally. No active announcements right now.
+                </p>
+              )}
+              <button
+                type="button"
+                className="btn btn-dark btn-full whitespace-nowrap"
+                onClick={() => setAnnouncementOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Order Notifications Modal */}
+      {notifOpen && (
+        <div className="cw-modal-root" role="dialog" aria-modal="true">
+          <div className="cw-modal-backdrop" onClick={() => setNotifOpen(false)} />
+          <div className="cw-modal-card" style={{ maxWidth: "420px" }}>
+            <div className="cw-hero-header" style={{ padding: "18px 20px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+                  Order Notifications
+                </h2>
+                <button
+                  type="button"
+                  className="cw-close-btn"
+                  onClick={() => setNotifOpen(false)}
+                  aria-label="Close notifications"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div className="cw-body">
+              {recentIds.length > 0 ? (
+                <div style={{ display: "grid", gap: "8px" }}>
+                  {recentIds.map((id) => (
+                    <div key={id} className="cw-tx-row">
+                      <div>
+                        <div className="mono" style={{ fontWeight: 700, fontSize: "0.85rem" }}>
+                          {id}
+                        </div>
+                        <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                          Tap to check live delivery status
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm whitespace-nowrap"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          setTrackerInput(id);
+                          setTrackerOpen(true);
+                          performTrackerSearch(id);
+                        }}
+                      >
+                        Track
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.86rem" }}>
+                  No recent orders on this device yet.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hamburger Navigation Drawer */}
+      {menuOpen && (
+        <div className="drawer-root" role="dialog" aria-modal="true">
+          <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} />
+          <div className="drawer-panel" style={{ maxWidth: "360px", padding: "20px", gap: "14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontWeight: 800, fontSize: "1.05rem" }}>Menu</span>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm whitespace-nowrap"
+                onClick={() => setMenuOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Customer Wallet Balance Card */}
+            <div
+              className="cw-balance-card"
+              style={{ padding: "16px", cursor: "pointer" }}
+              onClick={() => {
+                setMenuOpen(false);
+                setWalletModalOpen(true);
+              }}
+            >
+              <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#cbd5e1", fontWeight: 700 }}>
+                Customer Wallet
+              </div>
+              {customerWallet ? (
+                <>
+                  <div className="mono" style={{ fontSize: "1.45rem", fontWeight: 800, color: "#FFCC00", marginTop: "4px", fontVariantNumeric: "slashed-zero tabular-nums" }}>
+                    GHS {(customerWallet.balance_pesewas / 100).toFixed(2)}
+                  </div>
+                  <div style={{ fontSize: "0.78rem", color: "#cbd5e1", marginTop: "4px" }}>
+                    {customerWallet.full_name} · {customerWallet.phone_number}
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: "0.9rem", fontWeight: 700, color: "#FFCC00", marginTop: "6px" }}>
+                  Sign In / Create Wallet →
+                </div>
+              )}
+            </div>
+
+            {/* Agent Portal Link */}
+            <Link
+              href="/agent"
+              className="stat-box"
+              style={{ padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", textDecoration: "none" }}
+              onClick={() => setMenuOpen(false)}
+            >
+              <div>
+                <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>
+                  {catalog?.user ? "Agent Console" : "Agent Login"}
+                </div>
+                <div className="mono" style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                  {catalog?.user
+                    ? `Balance: GHS ${(catalog.user.wallet_balance_pesewas / 100).toFixed(2)}`
+                    : "Reseller portal & dedicated store"}
+                </div>
+              </div>
+              <span>→</span>
+            </Link>
+
+            {/* Quick Navigation Links */}
+            <div style={{ display: "grid", gap: "8px" }}>
+              <button
+                type="button"
+                className="btn btn-outline whitespace-nowrap"
+                style={{ justifyContent: "flex-start" }}
+                onClick={() => {
+                  setCategoryTab("DATA");
+                  setMenuOpen(false);
+                }}
+              >
+                Data Bundles (90-Day)
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline whitespace-nowrap"
+                style={{ justifyContent: "flex-start" }}
+                onClick={() => {
+                  setCategoryTab("AFA");
+                  setMenuOpen(false);
+                }}
+              >
+                MTN AFA Registration
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline whitespace-nowrap"
+                style={{ justifyContent: "flex-start" }}
+                onClick={() => {
+                  setCategoryTab("CHECKER");
+                  setMenuOpen(false);
+                }}
+              >
+                WAEC / BECE Checkers
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline whitespace-nowrap"
+                style={{ justifyContent: "flex-start" }}
+                onClick={() => {
+                  setCategoryTab("SUBSCRIPTION");
+                  setMenuOpen(false);
+                }}
+              >
+                TV Subscriptions
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline whitespace-nowrap"
+                style={{ justifyContent: "flex-start" }}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setTrackerOpen(true);
+                }}
+              >
+                Track Order ({recentIds.length})
+              </button>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--border)", paddingTop: "12px", display: "grid", gap: "8px" }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-full whitespace-nowrap"
+                onClick={async () => {
+                  if (installPrompt) {
+                    await installPrompt.prompt();
+                    const choice = await installPrompt.userChoice;
+                    if (choice.outcome === "accepted") {
+                      setInstallPrompt(null);
+                      setMenuOpen(false);
+                    }
+                  } else {
+                    setInstallNote(
+                      "To install: open your browser menu (⋮ or Share) and tap 'Add to Home Screen' or 'Install App'."
+                    );
+                  }
+                }}
+              >
+                Install Web App
+              </button>
+              {installNote && (
+                <div className="alert-warn" style={{ fontSize: "0.78rem" }}>
+                  {installNote}
+                </div>
+              )}
+              <button
+                type="button"
+                className="btn btn-dark btn-full whitespace-nowrap"
+                onClick={() => {
+                  const next = !darkMode;
+                  setDarkMode(next);
+                  if (next) {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                    try {
+                      localStorage.setItem("shd_theme", "dark");
+                    } catch {
+                      // ignore
+                    }
+                  } else {
+                    document.documentElement.removeAttribute("data-theme");
+                    try {
+                      localStorage.setItem("shd_theme", "light");
+                    } catch {
+                      // ignore
+                    }
+                  }
+                }}
+              >
+                {darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              </button>
+              <a
+                href="https://wa.me/233246309543"
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-outline btn-full whitespace-nowrap"
+              >
+                WhatsApp Support (0246309543)
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
