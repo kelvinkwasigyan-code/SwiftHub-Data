@@ -229,7 +229,6 @@ export default function AdminDashboardPage() {
     displayName: "Simon Agbove",
     avatarInitial: "S",
   });
-  const [profilePopoverOpen, setProfilePopoverOpen] = useState(false);
   const [profileNameDraft, setProfileNameDraft] = useState("");
 
   const [tab, setTab] = useState<AdminTab>("overview");
@@ -833,255 +832,6 @@ export default function AdminDashboardPage() {
               />
               <span>Swift Hub · Ops</span>
             </Link>
-          </div>
-
-          <div style={{ display: "flex", gap: "8px", alignItems: "center", position: "relative" }}>
-            <button
-              type="button"
-              onClick={() => setProfilePopoverOpen((v) => !v)}
-              aria-expanded={profilePopoverOpen}
-              aria-haspopup="dialog"
-              className="whitespace-nowrap"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                height: "36px",
-                padding: "4px 12px 4px 4px",
-                borderRadius: "9999px",
-                border: "1px solid #1E293B",
-                background: "#0F172A",
-                color: "#FFFFFF",
-                fontSize: "0.82rem",
-                fontWeight: 600,
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.14)",
-              }}
-            >
-              <span
-                style={{
-                  width: "26px",
-                  height: "26px",
-                  borderRadius: "9999px",
-                  background: "linear-gradient(135deg, #FFCC00 0%, #EAB308 100%)",
-                  color: "#0F172A",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "0.75rem",
-                  fontWeight: 800,
-                  flexShrink: 0,
-                }}
-              >
-                {adminProfile.avatarInitial}
-              </span>
-              <span>{adminProfile.displayName.split(" ")[0]}</span>
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                style={{
-                  opacity: 0.75,
-                  transform: profilePopoverOpen ? "rotate(180deg)" : "rotate(0deg)",
-                  transition: "transform 160ms ease",
-                }}
-              >
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
-
-            {profilePopoverOpen && (
-              <>
-                <div
-                  aria-hidden="true"
-                  onClick={() => setProfilePopoverOpen(false)}
-                  style={{
-                    position: "fixed",
-                    inset: 0,
-                    zIndex: 55,
-                  }}
-                />
-                <div
-                  role="dialog"
-                  aria-label="Admin Profile"
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setProfilePopoverOpen(false);
-                  }}
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "46px",
-                    width: "288px",
-                    maxWidth: "calc(100vw - 24px)",
-                    zIndex: 60,
-                    borderRadius: "16px",
-                    background: "#FFFFFF",
-                    border: "1px solid #E2E8F0",
-                    boxShadow: "0 20px 44px -12px rgba(15, 23, 42, 0.22)",
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      background: "linear-gradient(135deg, #0F172A 0%, #172554 100%)",
-                      padding: "16px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "12px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "42px",
-                        height: "42px",
-                        borderRadius: "9999px",
-                        background: "linear-gradient(135deg, #FFCC00 0%, #EAB308 100%)",
-                        color: "#0F172A",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "1rem",
-                        fontWeight: 800,
-                        flexShrink: 0,
-                        boxShadow: "0 4px 12px rgba(245, 158, 11, 0.35)",
-                      }}
-                    >
-                      {(profileNameDraft.trim() || adminProfile.displayName || "A")
-                        .charAt(0)
-                        .toUpperCase()}
-                    </div>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div
-                        style={{
-                          color: "#FFFFFF",
-                          fontWeight: 700,
-                          fontSize: "0.92rem",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
-                        {profileNameDraft.trim() || adminProfile.displayName}
-                      </div>
-                      <div
-                        style={{
-                          color: "#FDE047",
-                          fontSize: "0.72rem",
-                          fontWeight: 600,
-                          marginTop: "2px",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "5px",
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: "6px",
-                            height: "6px",
-                            borderRadius: "9999px",
-                            background: "#10B981",
-                          }}
-                        />
-                        Super Admin · Operations
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ padding: "14px", display: "grid", gap: "12px" }}>
-                    <div style={{ display: "grid", gap: "6px" }}>
-                      <label
-                        htmlFor="admin-profile-name-input"
-                        style={{
-                          fontSize: "0.72rem",
-                          fontWeight: 700,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.05em",
-                          color: "#64748B",
-                        }}
-                      >
-                        Display Name
-                      </label>
-                      <input
-                        id="admin-profile-name-input"
-                        className="input"
-                        placeholder="Admin display name"
-                        value={profileNameDraft}
-                        onChange={(e) => setProfileNameDraft(e.target.value)}
-                      />
-                    </div>
-
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm whitespace-nowrap"
-                        onClick={async () => {
-                          const nextName = profileNameDraft.trim() || adminProfile.displayName;
-                          await fetch("/api/admin/auth/profile", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ displayName: nextName }),
-                          });
-                          setAdminProfile({
-                            displayName: nextName,
-                            avatarInitial: nextName.charAt(0).toUpperCase(),
-                          });
-                          setProfileNameDraft(nextName);
-                          setProfilePopoverOpen(false);
-                        }}
-                      >
-                        Save Profile
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm whitespace-nowrap"
-                        onClick={() => {
-                          switchTab("security");
-                          setProfilePopoverOpen(false);
-                        }}
-                      >
-                        Security &amp; 2FA
-                      </button>
-                    </div>
-
-                    <div
-                      style={{
-                        borderTop: "1px solid #F1F5F9",
-                        paddingTop: "10px",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        className="whitespace-nowrap"
-                        onClick={handleLogout}
-                        style={{
-                          width: "100%",
-                          height: "36px",
-                          borderRadius: "10px",
-                          border: "1px solid #FECDD3",
-                          background: "#FFF1F2",
-                          color: "#BE123C",
-                          fontSize: "0.82rem",
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "6px",
-                        }}
-                      >
-                        Sign Out
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
           </div>
         </div>
       </header>
@@ -2607,6 +2357,74 @@ export default function AdminDashboardPage() {
 
             {/* Grouped Nav Items */}
             <div style={{ flex: 1, overflowY: "auto", padding: "14px 12px", display: "grid", gap: "16px", alignContent: "start" }}>
+              {/* Admin Profile inside Hamburger Drawer */}
+              <div
+                style={{
+                  padding: "12px",
+                  borderRadius: "12px",
+                  border: "1px solid #E2E8F0",
+                  background: "#F8FAFC",
+                  display: "grid",
+                  gap: "8px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span
+                    style={{
+                      width: "28px",
+                      height: "28px",
+                      borderRadius: "9999px",
+                      background: "linear-gradient(135deg, #FFCC00 0%, #EAB308 100%)",
+                      color: "#0F172A",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "0.78rem",
+                      fontWeight: 800,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {adminProfile.avatarInitial}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0F172A" }}>
+                      Admin Profile
+                    </div>
+                    <div style={{ fontSize: "0.7rem", color: "#64748B" }}>
+                      Super Admin · Operations
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <input
+                    className="input"
+                    style={{ padding: "6px 8px", fontSize: "0.82rem" }}
+                    placeholder="Display name"
+                    value={profileNameDraft}
+                    onChange={(e) => setProfileNameDraft(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-dark btn-sm whitespace-nowrap"
+                    onClick={async () => {
+                      const nextName = profileNameDraft.trim() || adminProfile.displayName;
+                      await fetch("/api/admin/auth/profile", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ displayName: nextName }),
+                      });
+                      setAdminProfile({
+                        displayName: nextName,
+                        avatarInitial: nextName.charAt(0).toUpperCase(),
+                      });
+                      setProfileNameDraft(nextName);
+                    }}
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <div className="ops-kpi-label" style={{ padding: "0 10px 6px" }}>
                   Core Operations
