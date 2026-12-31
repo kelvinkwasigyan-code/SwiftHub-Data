@@ -90,6 +90,7 @@ export default function AgentPortalPage() {
 
   // Auth states
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [regStep, setRegStep] = useState<1 | 2>(1);
   const [identifier, setIdentifier] = useState("");
   const [fullName, setFullName] = useState("");
   const [regStoreName, setRegStoreName] = useState("");
@@ -754,7 +755,7 @@ export default function AgentPortalPage() {
         </div>
       </header>
 
-      <main style={{ padding: "28px 0 60px", flex: 1 }}>
+      <main style={{ padding: "20px 0 92px", flex: 1 }}>
         <div className="container" style={{ minWidth: 0 }}>
           {loading ? (
             <div
@@ -771,12 +772,15 @@ export default function AgentPortalPage() {
             <div
               className="stat-box"
               style={{
-                maxWidth: authMode === "register" ? "580px" : "460px",
-                margin: "20px auto",
-                padding: "24px",
+                width: "100%",
+                maxWidth: authMode === "register" ? "560px" : "440px",
+                margin: "12px auto",
+                padding: "20px",
+                boxSizing: "border-box",
+                overflow: "hidden",
               }}
             >
-              <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
+              <div style={{ display: "flex", gap: "8px", marginBottom: "16px", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   className={`btn btn-sm whitespace-nowrap ${
@@ -796,6 +800,7 @@ export default function AgentPortalPage() {
                   }`}
                   onClick={() => {
                     setAuthMode("register");
+                    setRegStep(1);
                     setAuthError(null);
                   }}
                 >
@@ -803,24 +808,97 @@ export default function AgentPortalPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleAuthSubmit} style={{ display: "grid", gap: "12px" }}>
+              {authMode === "register" && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "6px",
+                    marginBottom: "14px",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegStep(1);
+                      setAuthError(null);
+                    }}
+                    style={{
+                      padding: "7px 10px",
+                      borderRadius: "8px",
+                      fontSize: "0.74rem",
+                      fontWeight: 700,
+                      border: regStep === 1 ? "1px solid #0F172A" : "1px solid var(--border)",
+                      background: regStep === 1 ? "#FEF9C3" : "#F8FAFC",
+                      color: "#0F172A",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    Step 1 · Account &amp; Store
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!fullName.trim() || !username.trim() || !phone.trim() || !email.trim() || !regStoreName.trim()) {
+                        setAuthError("Complete Step 1 details before continuing.");
+                        return;
+                      }
+                      setAuthError(null);
+                      setRegStep(2);
+                    }}
+                    style={{
+                      padding: "7px 10px",
+                      borderRadius: "8px",
+                      fontSize: "0.74rem",
+                      fontWeight: 700,
+                      border: regStep === 2 ? "1px solid #0F172A" : "1px solid var(--border)",
+                      background: regStep === 2 ? "#FEF9C3" : "#F8FAFC",
+                      color: "#0F172A",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    Step 2 · KYC &amp; Payout
+                  </button>
+                </div>
+              )}
+
+              <form onSubmit={handleAuthSubmit} style={{ display: "grid", gap: "12px", minWidth: 0 }}>
                 {authMode === "login" ? (
-                  <div>
-                    <label htmlFor="ag-id" className="field-label">
-                      Email or Username
-                    </label>
-                    <input
-                      id="ag-id"
-                      className="input"
-                      autoComplete="username webauthn"
-                      placeholder="agent@example.com or kwame"
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      required
-                    />
-                  </div>
+                  <>
+                    <div>
+                      <label htmlFor="ag-id" className="field-label">
+                        Email or Username
+                      </label>
+                      <input
+                        id="ag-id"
+                        className="input"
+                        autoComplete="username webauthn"
+                        placeholder="agent@example.com or kwame"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="ag-login-pass" className="field-label">
+                        Password
+                      </label>
+                      <input
+                        id="ag-login-pass"
+                        type="password"
+                        className="input"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </>
                 ) : (
                   <>
+                  <div style={{ display: regStep === 1 ? "grid" : "none", gap: "12px", minWidth: 0 }}>
                     <div
                       style={{
                         fontSize: "0.75rem",
@@ -1043,6 +1121,15 @@ export default function AgentPortalPage() {
                       )}
                     </div>
 
+                    </div>
+
+                    <div
+                      style={{
+                        display: regStep === 2 ? "grid" : "none",
+                        gap: "12px",
+                        minWidth: 0,
+                      }}
+                    >
                     <div
                       style={{
                         fontSize: "0.75rem",
@@ -1050,9 +1137,7 @@ export default function AgentPortalPage() {
                         textTransform: "uppercase",
                         letterSpacing: "0.05em",
                         color: "var(--muted)",
-                        borderTop: "1px solid var(--border)",
-                        paddingTop: "12px",
-                        marginTop: "4px",
+                        marginTop: "2px",
                       }}
                     >
                       3. Location &amp; Reseller KYC
@@ -1247,55 +1332,55 @@ export default function AgentPortalPage() {
                         required
                       />
                     </div>
+                  </div>
                   </>
                 )}
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      authMode === "register"
-                        ? "repeat(auto-fit, minmax(210px, 1fr))"
-                        : "1fr",
-                    gap: "10px",
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <label htmlFor="ag-pass" className="field-label">
-                      Password
-                    </label>
-                    <input
-                      id="ag-pass"
-                      type="password"
-                      className="input"
-                      autoComplete={
-                        authMode === "login" ? "current-password" : "new-password"
-                      }
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                  </div>
-                  {authMode === "register" && (
-                    <div style={{ minWidth: 0 }}>
-                      <label htmlFor="ag-pass2" className="field-label">
-                        Confirm Password
-                      </label>
-                      <input
-                        id="ag-pass2"
-                        type="password"
-                        className="input"
-                        autoComplete="new-password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-                  )}
-                </div>
-
                 {authMode === "register" && (
-                  <>
+                  <div
+                    style={{
+                      display: regStep === 2 ? "grid" : "none",
+                      gap: "12px",
+                      minWidth: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-pass" className="field-label">
+                          Password
+                        </label>
+                        <input
+                          id="ag-pass"
+                          type="password"
+                          className="input"
+                          autoComplete="new-password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <label htmlFor="ag-pass2" className="field-label">
+                          Confirm Password
+                        </label>
+                        <input
+                          id="ag-pass2"
+                          type="password"
+                          className="input"
+                          autoComplete="new-password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
                     <div>
                       <label htmlFor="ag-ref" className="field-label">
                         Referral Code (optional)
@@ -1337,22 +1422,56 @@ export default function AgentPortalPage() {
                         .
                       </span>
                     </label>
-                  </>
+                  </div>
                 )}
 
                 {authError && <div className="alert-error">{authError}</div>}
 
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-full whitespace-nowrap"
-                  disabled={submitting}
-                >
-                  {submitting
-                    ? "Please wait..."
-                    : authMode === "login"
-                    ? "Sign In"
-                    : "Create Agent Account"}
-                </button>
+                {authMode === "register" && regStep === 1 ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-full whitespace-nowrap"
+                    onClick={() => {
+                      if (!fullName.trim() || !username.trim() || !phone.trim() || !email.trim() || !regStoreName.trim()) {
+                        setAuthError("Please fill in your name, username, WhatsApp, email, and store name.");
+                        return;
+                      }
+                      setAuthError(null);
+                      setRegStep(2);
+                    }}
+                  >
+                    Next: KYC &amp; Payout →
+                  </button>
+                ) : authMode === "register" && regStep === 2 ? (
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline whitespace-nowrap"
+                      onClick={() => {
+                        setRegStep(1);
+                        setAuthError(null);
+                      }}
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn btn-primary whitespace-nowrap"
+                      style={{ flex: 1, minWidth: "180px" }}
+                      disabled={submitting}
+                    >
+                      {submitting ? "Please wait..." : "Create Agent Account"}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-full whitespace-nowrap"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Please wait..." : "Sign In"}
+                  </button>
+                )}
 
                 {authMode === "login" && (
                   <button
