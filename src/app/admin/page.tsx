@@ -303,6 +303,7 @@ export default function AdminDashboardPage() {
   } | null>(null);
 
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+  const [retryingFailed, setRetryingFailed] = useState(false);
 
   const loadOverview = useCallback(async (tf = timeframe) => {
     const res = await fetch(`/api/admin/overview?timeframe=${encodeURIComponent(tf)}`);
@@ -1550,6 +1551,62 @@ export default function AdminDashboardPage() {
                   }}
                 >
                   Export CSV
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm whitespace-nowrap"
+                  disabled={retryingFailed}
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        "Retry all un-refunded FAILED_DELIVERY orders that do not already have a Bundle Server ID?"
+                      )
+                    ) {
+                      return;
+                    }
+                    setRetryingFailed(true);
+                    try {
+                      const res = await fetch("/api/admin/orders/retry-failed", {
+                        method: "POST",
+                      });
+                      const j = (await res.json()) as {
+                        ok?: boolean;
+                        error?: string;
+                        totalScanned?: number;
+                        retriedCount?: number;
+                        failedCount?: number;
+                        skippedRefunded?: number;
+                        skippedHasSupplierId?: number;
+                      };
+                      if (!res.ok) {
+                        setBannerMsg(j.error || "Failed to retry orders.");
+                        return;
+                      }
+                      const parts = [`Retried ${j.retriedCount ?? 0} failed order(s).`];
+                      if (j.skippedRefunded) {
+                        parts.push(`${j.skippedRefunded} skipped (already refunded).`);
+                      }
+                      if (j.skippedHasSupplierId) {
+                        parts.push(`${j.skippedHasSupplierId} skipped (already has Bundle Server ID — sync first).`);
+                      }
+                      if (j.failedCount) {
+                        parts.push(`${j.failedCount} errored.`);
+                      }
+                      if ((j.totalScanned ?? 0) === 0) {
+                        setBannerMsg("No failed orders to retry.");
+                      } else {
+                        setBannerMsg(parts.join(" "));
+                      }
+                      await loadOrders();
+                      await loadOverview(timeframe);
+                    } catch {
+                      setBannerMsg("Network error while retrying failed orders.");
+                    } finally {
+                      setRetryingFailed(false);
+                    }
+                  }}
+                >
+                  {retryingFailed ? "Retrying..." : "Retry Failed"}
                 </button>
                 <button
                   type="button"
