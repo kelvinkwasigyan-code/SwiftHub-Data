@@ -96,8 +96,8 @@ export default function TermsPage() {
                   Reach us daily from 7:00 AM to 10:00 PM GMT via WhatsApp (
                   <span className="mono">0246309543</span> /{" "}
                   <span className="mono">0246947549</span>) or email at{" "}
-                  <a href="mailto:agbovesimon22@gmail.com" style={{ color: "var(--ink)", textDecoration: "underline" }}>
-                    agbovesimon22@gmail.com
+                  <a href="mailto:support@swifthubdata.com" style={{ color: "var(--ink)", textDecoration: "underline" }}>
+                    support@swifthubdata.com
                   </a>
                   .
                 </p>

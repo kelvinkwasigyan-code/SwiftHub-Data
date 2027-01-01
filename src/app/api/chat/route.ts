@@ -254,7 +254,7 @@ async function runLocalFallback(userText: string): Promise<string> {
   }
 
   if (q.includes("support") || q.includes("contact") || q.includes("whatsapp") || q.includes("human") || q.includes("email") || q.includes("hour")) {
-    return "SWIFTHUB DATA Support:\n• WhatsApp: https://wa.me/233246309543 (0246309543) or 0246947549\n• Email: agbovesimon22@gmail.com\n• Hours: Daily 7:00 AM – 10:00 PM GMT";
+    return "SWIFTHUB DATA Support:\n• WhatsApp: https://wa.me/233246309543 (0246309543) or 0246947549\n• Email: support@swifthubdata.com\n• Hours: Daily 7:00 AM – 10:00 PM GMT";
   }
 
   return "Hi! I'm SwiftCare from SWIFTHUB DATA.\nI can help you with:\n• Order tracking (send your SHD-... ID or phone number)\n• Live 90-day prices, MTN AFA, WAEC Checkers & TV\n• Customer Wallet, Passkeys, PIN reset & Agent registration\n\nHuman support: https://wa.me/233246309543 (0246309543 / 0246947549, 7 AM – 10 PM GMT).";
@@ -340,7 +340,7 @@ Complete System Knowledge:
 - Customer Wallet: Open Menu -> Customer Wallet to register with a 10-digit Ghana phone + 4-6 digit PIN (+ optional email). Deposit GHS 5–5,000 via MoMo/Card. Supports WebAuthn Passkeys (Face ID/Touch ID) and Security Question PIN reset in Security & Settings. Wallet orders rejected before delivery auto-refund once.
 - Order Rules & Refund Policy: Double-check the 10-digit number — no refunds for wrong numbers once delivered. MTN SIMs must not owe airtime and must not be Turbonet SIMs. Do not place duplicate orders for the same number while one is processing. Ported numbers are allowed (select the SIM's current network).
 - Agent / Reseller Program (/agent): Free registration, discounted reseller rates, single-order Stock Wallet dispatch (Paystack deposit has 4% fee), dedicated Agent Storefront (/shop/slug) unlocked with a one-time fee, custom selling prices, MoMo profit withdrawals (min GHS 5.00), and referral commissions.
-- Human Escalation: WhatsApp 0246309543 or 0246947549 (https://wa.me/233246309543), Email agbovesimon22@gmail.com, Daily 7:00 AM – 10:00 PM GMT.
+- Human Escalation: WhatsApp 0246309543 or 0246947549 (https://wa.me/233246309543), Email support@swifthubdata.com, Daily 7:00 AM – 10:00 PM GMT.
 
 STRICT RULES:
 1. Keep replies concise, warm, and mobile-readable (1-4 short lines or bullet points).

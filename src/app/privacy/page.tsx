@@ -93,8 +93,8 @@ export default function PrivacyPage() {
                 </h2>
                 <p style={{ margin: 0, color: "var(--muted)" }}>
                   For privacy questions or data removal requests, email{" "}
-                  <a href="mailto:agbovesimon22@gmail.com" style={{ color: "var(--ink)", textDecoration: "underline" }}>
-                    agbovesimon22@gmail.com
+                  <a href="mailto:support@swifthubdata.com" style={{ color: "var(--ink)", textDecoration: "underline" }}>
+                    support@swifthubdata.com
                   </a>{" "}
                   or message WhatsApp <span className="mono">0246309543</span>.
                 </p>

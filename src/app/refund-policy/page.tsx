@@ -82,8 +82,8 @@ export default function RefundPolicyPage() {
                   Send your Order ID (<span className="mono">SHD-...</span>) via
                   WhatsApp to <span className="mono">0246309543</span> or{" "}
                   <span className="mono">0246947549</span>, or email{" "}
-                  <a href="mailto:agbovesimon22@gmail.com" style={{ color: "var(--ink)", textDecoration: "underline" }}>
-                    agbovesimon22@gmail.com
+                  <a href="mailto:support@swifthubdata.com" style={{ color: "var(--ink)", textDecoration: "underline" }}>
+                    support@swifthubdata.com
                   </a>
                   .
                 </p>

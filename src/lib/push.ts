@@ -73,7 +73,7 @@ export async function sendWebPushToSubscriptions(
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
   const subject =
-    process.env.VAPID_SUBJECT?.trim() || "mailto:agbovesimon22@gmail.com";
+    process.env.VAPID_SUBJECT?.trim() || "mailto:support@swifthubdata.com";
 
   if (!pub || !priv) {
     console.info(

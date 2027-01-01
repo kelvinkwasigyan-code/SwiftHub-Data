@@ -2090,8 +2090,8 @@ export default function SwiftHubStorefront() {
                   </a>
                 </li>
                 <li>
-                  <a href="mailto:agbovesimon22@gmail.com" className="footer-link">
-                    agbovesimon22@gmail.com
+                  <a href="mailto:support@swifthubdata.com" className="footer-link">
+                    support@swifthubdata.com
                   </a>
                 </li>
                 <li style={{ color: "#94a3b8" }}>
