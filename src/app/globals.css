@@ -3085,7 +3085,18 @@ html[data-theme="dark"] #shd-chat-input {
   max-width: 100%;
 }
 
+.ops-mobile-only {
+  display: none;
+}
+
 @media (max-width: 767px) {
+  .ops-desktop-only {
+    display: none !important;
+  }
+
+  .ops-mobile-only {
+    display: grid;
+  }
   .ops-portal .ops-topbar-inner {
     padding: 0 12px;
     gap: 8px;

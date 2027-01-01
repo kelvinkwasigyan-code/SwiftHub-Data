@@ -1539,7 +1539,172 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
 
-              <div className="table-wrap">
+              {/* Mobile Orders Card List */}
+              <div className="ops-mobile-only" style={{ gap: "10px" }}>
+                {filteredOrders.map((o) => {
+                  const needsVerify =
+                    o.status === "AWAITING_DISPATCH" ||
+                    o.status === "FAILED_DELIVERY";
+                  const stUpper = (o.status || "").toUpperCase();
+                  const stStyle =
+                    stUpper === "DELIVERED"
+                      ? { background: "#ECFDF5", color: "#047857", border: "1px solid #A7F3D0" }
+                      : stUpper.startsWith("FAILED") || stUpper.includes("REFUND")
+                      ? { background: "#FFF1F2", color: "#BE123C", border: "1px solid #FECDD3" }
+                      : { background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" };
+
+                  return (
+                    <div
+                      key={o.id}
+                      onClick={() => setSelectedOrder(o)}
+                      style={{
+                        background: "#FFFFFF",
+                        border: "1px solid #E2E8F0",
+                        borderRadius: "14px",
+                        padding: "14px",
+                        display: "grid",
+                        gap: "10px",
+                        cursor: "pointer",
+                        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+                        minWidth: 0,
+                      }}
+                    >
+                      {/* Top Row: ID + Date | Status */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontWeight: 800,
+                              fontSize: "0.86rem",
+                              color: "#0F172A",
+                              fontVariantNumeric: "slashed-zero tabular-nums",
+                              wordBreak: "break-all",
+                            }}
+                          >
+                            {o.id}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.72rem",
+                              color: "#64748B",
+                              fontVariantNumeric: "slashed-zero tabular-nums",
+                              marginTop: "2px",
+                            }}
+                          >
+                            {new Date(o.created_at).toLocaleString()}
+                          </div>
+                        </div>
+                        <span
+                          className="status-pill"
+                          style={{ ...stStyle, flexShrink: 0, whiteSpace: "nowrap" }}
+                        >
+                          {o.status}
+                        </span>
+                      </div>
+
+                      {/* Middle Row: Package + Provider | Amount */}
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "10px",
+                          paddingTop: "8px",
+                          paddingBottom: "8px",
+                          borderTop: "1px solid #F1F5F9",
+                          borderBottom: "1px solid #F1F5F9",
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0F172A" }}>
+                            {o.package_name}
+                          </div>
+                          <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap", marginTop: "4px" }}>
+                            <span className="status-pill" style={{ fontSize: "0.66rem" }}>
+                              {o.supplier_provider}
+                            </span>
+                            {needsVerify && (
+                              <span
+                                className="status-pill"
+                                style={{
+                                  fontSize: "0.66rem",
+                                  background: "#FEF3C7",
+                                  color: "#92400E",
+                                }}
+                              >
+                                Needs Verify
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            fontWeight: 800,
+                            fontSize: "1rem",
+                            color: "#0F172A",
+                            fontVariantNumeric: "slashed-zero tabular-nums",
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
+                          }}
+                        >
+                          GHS {(o.amount_pesewas / 100).toFixed(2)}
+                        </div>
+                      </div>
+
+                      {/* Bottom Row: Phone Filter | Manage Button */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                        {o.recipient_phone ? (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm whitespace-nowrap"
+                            style={{
+                              padding: "4px 10px",
+                              fontSize: "0.78rem",
+                              fontVariantNumeric: "slashed-zero tabular-nums",
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOrderSearch(o.recipient_phone!);
+                            }}
+                          >
+                            {o.recipient_phone}
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: "0.78rem", color: "#94A3B8" }}>No phone</span>
+                        )}
+
+                        <button
+                          type="button"
+                          className="btn btn-dark btn-sm whitespace-nowrap"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedOrder(o);
+                          }}
+                        >
+                          Manage →
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {filteredOrders.length === 0 && (
+                  <div
+                    style={{
+                      background: "#FFFFFF",
+                      border: "1px solid #E2E8F0",
+                      borderRadius: "14px",
+                      padding: "24px",
+                      textAlign: "center",
+                      color: "var(--muted)",
+                    }}
+                  >
+                    No orders match the current filter.
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop Orders Table */}
+              <div className="table-wrap ops-desktop-only">
                 <table className="data-table">
                   <thead>
                     <tr>
