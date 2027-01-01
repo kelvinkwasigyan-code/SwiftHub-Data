@@ -32,7 +32,9 @@ export async function POST(req: Request) {
 
     const sig =
       req.headers.get("x-bundleserver-signature") ||
-      req.headers.get("X-BundleServer-Signature");
+      req.headers.get("X-BundleServer-Signature") ||
+      req.headers.get("x-webhook-signature") ||
+      req.headers.get("x-signature");
 
     const valid = verifyBundleServerWebhookSignature(
       rawBody,
@@ -40,6 +42,13 @@ export async function POST(req: Request) {
       env.BUNDLE_SERVER_WEBHOOK_SECRET
     );
     if (!valid) {
+      await logWebhookEvent({
+        source: "bundleserver",
+        eventType: "signature_rejected",
+        matchedRef: null,
+        status: "invalid_signature",
+        payloadSummary: `hasSig=${Boolean(sig)} hasSecret=${Boolean(env.BUNDLE_SERVER_WEBHOOK_SECRET)}`,
+      }).catch(() => {});
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
 

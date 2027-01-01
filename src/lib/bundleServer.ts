@@ -213,7 +213,10 @@ export function verifyBundleServerWebhookSignature(
     .digest("hex")
     .toLowerCase();
 
-  const received = signatureHeader.trim().toLowerCase();
+  const received = signatureHeader
+    .trim()
+    .toLowerCase()
+    .replace(/^sha256=/, "");
   if (expected.length !== received.length) return false;
   const aBuf = Buffer.from(expected, "hex");
   const bBuf = Buffer.from(received, "hex");
