@@ -203,6 +203,17 @@ export default function SwiftHubStorefront() {
     account_name?: string | null;
     message?: string;
   } | null>(null);
+  const [deliverySpeed, setDeliverySpeed] = useState<
+    Array<{
+      network: "MTN" | "TELECEL" | "AIRTELTIGO";
+      label: string;
+      avgSeconds: number | null;
+      lastSeconds: number | null;
+      sampleCount: number;
+      status: "ONLINE" | "PAUSED";
+      formatted: string;
+    }>
+  >([]);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   // AFA Fields
@@ -274,6 +285,26 @@ export default function SwiftHubStorefront() {
       setPushEnabled(Boolean(sub));
     });
   }, [notifOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSpeed = () => {
+      fetch("/api/services/delivery-speed")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { carriers?: typeof deliverySpeed } | null) => {
+          if (!cancelled && Array.isArray(data?.carriers)) {
+            setDeliverySpeed(data.carriers);
+          }
+        })
+        .catch(() => {});
+    };
+    loadSpeed();
+    const timer = setInterval(loadSpeed, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
   const [scrollProgress, setScrollProgress] = useState(0);
 
   const anyOverlayOpen =
@@ -1283,17 +1314,116 @@ export default function SwiftHubStorefront() {
               </a>
             </div>
 
-            {/* Verify Number Eligibility Card */}
+            {/* Live Delivery Speed Strip */}
+            {deliverySpeed.length > 0 && (
+              <div
+                style={{
+                  marginTop: "10px",
+                  padding: "8px 12px",
+                  borderRadius: "10px",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "0.74rem",
+                    fontWeight: 700,
+                    color: "var(--ink)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: "7px",
+                      height: "7px",
+                      borderRadius: "999px",
+                      background: "#10b981",
+                      boxShadow: "0 0 0 3px rgba(16, 185, 129, 0.18)",
+                    }}
+                  />
+                  Delivery Speed
+                </span>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {deliverySpeed.map((c) => {
+                    const dotColor =
+                      c.status === "PAUSED"
+                        ? "#ef4444"
+                        : c.network === "MTN"
+                        ? "#eab308"
+                        : c.network === "TELECEL"
+                        ? "#ef4444"
+                        : "#2563eb";
+                    const titleText =
+                      c.sampleCount > 0
+                        ? `Avg of last ${c.sampleCount} delivered orders${c.lastSeconds ? ` · Last: ${c.lastSeconds}s` : ""}`
+                        : "Live status";
+                    return (
+                      <span
+                        key={c.network}
+                        title={titleText}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          padding: "3px 8px",
+                          borderRadius: "999px",
+                          background: "var(--bg)",
+                          border: "1px solid var(--border)",
+                          fontSize: "0.72rem",
+                          fontWeight: 600,
+                          color: "var(--ink)",
+                          whiteSpace: "nowrap",
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: "6px",
+                            height: "6px",
+                            borderRadius: "999px",
+                            background: dotColor,
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span>{c.label}:</span>
+                        <span style={{ color: c.status === "PAUSED" ? "#b91c1c" : "var(--muted)", fontWeight: 700 }}>
+                          {c.formatted}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Compact Verify Number Eligibility Bar */}
             <div
               style={{
-                marginTop: "12px",
-                padding: "12px 14px",
-                borderRadius: "12px",
+                marginTop: "8px",
+                padding: "9px 11px",
+                borderRadius: "10px",
                 background: "var(--surface)",
                 border: "1px solid var(--border)",
-                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.04)",
                 display: "grid",
-                gap: "8px",
+                gap: "6px",
               }}
             >
               <form
@@ -1301,72 +1431,61 @@ export default function SwiftHubStorefront() {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
-                  flexWrap: "wrap",
+                  gap: "6px",
+                  minWidth: 0,
                 }}
               >
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 200px" }}>
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      width: "30px",
-                      height: "30px",
-                      borderRadius: "8px",
-                      background: "#dcfce7",
-                      color: "#166534",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                  </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--ink)" }}>
-                      Verify Number for Data
-                    </div>
-                    <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
-                      Check if a SIM can receive data before paying
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", gap: "6px", flex: "1 1 210px", minWidth: 0 }}>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    className="input"
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      height: "38px",
-                      padding: "0 11px",
-                      fontSize: "0.85rem",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                    placeholder="0241234567"
-                    value={verifyInput}
-                    onChange={(e) => {
-                      const v = e.target.value.replace(/\D/g, "").slice(0, 10);
-                      setVerifyInput(v);
-                      setVerifyError(null);
-                      if (v.length < 10) setVerifyResult(null);
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    className="btn btn-dark btn-sm whitespace-nowrap"
-                    style={{ height: "38px", padding: "0 14px" }}
-                    disabled={verifyLoading}
-                  >
-                    {verifyLoading ? "Checking..." : "Check"}
-                  </button>
-                </div>
+                <span
+                  aria-hidden="true"
+                  title="Verify number for data"
+                  style={{
+                    width: "30px",
+                    height: "30px",
+                    borderRadius: "8px",
+                    background: "#dcfce7",
+                    color: "#166534",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  className="input"
+                  aria-label="Verify number for data"
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: "36px",
+                    padding: "0 10px",
+                    fontSize: "0.84rem",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                  placeholder="Verify number (024...)"
+                  value={verifyInput}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, "").slice(0, 10);
+                    setVerifyInput(v);
+                    setVerifyError(null);
+                    if (v.length < 10) setVerifyResult(null);
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-dark btn-sm whitespace-nowrap"
+                  style={{ height: "36px", padding: "0 12px", flexShrink: 0 }}
+                  disabled={verifyLoading}
+                >
+                  {verifyLoading ? "..." : "Verify"}
+                </button>
               </form>
 
               {verifyError && (
