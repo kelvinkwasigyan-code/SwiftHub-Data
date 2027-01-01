@@ -1,4 +1,4 @@
-﻿import { getSupabase } from "./db";
+import { getSupabase } from "./db";
 import { getAdminSetting, setAdminSetting } from "./adminDb";
 
 export type NetworkHealthStatus = "ONLINE" | "SLOW" | "DOWN";
