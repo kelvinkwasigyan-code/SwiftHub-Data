@@ -304,8 +304,9 @@ export default function SwiftHubStorefront() {
 
   useEffect(() => {
     fetch("/api/services/catalog")
-      .then((r) => r.json() as Promise<CatalogResponse>)
+      .then((r) => (r.ok ? (r.json() as Promise<CatalogResponse>) : null))
       .then((data) => {
+        if (!data || !Array.isArray(data.dataPackages)) return;
         setCatalog(data);
         if (data.user?.full_name) {
           try {
