@@ -1424,6 +1424,29 @@ select {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.notice-title-wrap > div {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .notice-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .notice-pill {
+    order: -1;
+  }
+
+  .notice-title-wrap {
+    align-items: flex-start;
+    width: 100%;
+  }
 }
 
 .notice-icon {
