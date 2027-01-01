@@ -261,6 +261,14 @@ export async function POST(req: Request) {
       packageName = `${checker.name} (x${quantity})`;
       subtotalPesewas = toPesewas(unitPrice * quantity);
     } else if (body.serviceType === "SUBSCRIPTION") {
+      // Flip to false once Bundle Server API key has SUBSCRIPTIONS scope enabled
+      const tvOutOfStock = true;
+      if (tvOutOfStock) {
+        return NextResponse.json(
+          { error: "TV subscriptions are temporarily out of stock. Please check back shortly." },
+          { status: 400 }
+        );
+      }
       let sub = SIMULATED_SUBSCRIPTIONS.find((s) => s.id === bundleCode);
       if (mode === "API" && env.BUNDLE_SERVER_API_KEY) {
         try {

@@ -1469,6 +1469,11 @@ export default function SwiftHubStorefront() {
 
               return (
                 <div style={{ display: "grid", gap: "18px" }}>
+                  <div className="alert-warn" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                    <span>
+                      <strong>Out of Stock:</strong> TV subscriptions (DStv, GOtv &amp; StarTimes) are temporarily unavailable. Please check back shortly.
+                    </span>
+                  </div>
                   {/* TV Provider Selector */}
                   <div
                     style={{
@@ -1616,14 +1621,8 @@ export default function SwiftHubStorefront() {
                               <div
                                 key={sub.id}
                                 className={`ncard ${tone.card}`}
-                                onClick={() =>
-                                  openSelection({
-                                    serviceType: "SUBSCRIPTION",
-                                    bundleCode: sub.id,
-                                    name: sub.name,
-                                    unitPriceGhs: displayPrice,
-                                  })
-                                }
+                                aria-disabled="true"
+                                style={{ opacity: 0.72, cursor: "not-allowed" }}
                               >
                                 <div className="ncard-body">
                                   <div className="ncard-top">
@@ -1631,8 +1630,15 @@ export default function SwiftHubStorefront() {
                                       <span className="ncard-dot" />
                                       {sub.provider}
                                     </span>
-                                    <span className="ncard-validity">
-                                      {sub.duration}
+                                    <span
+                                      className="ncard-validity"
+                                      style={{
+                                        background: "#FEE2E2",
+                                        color: "#991B1B",
+                                        borderColor: "#FECACA",
+                                      }}
+                                    >
+                                      Out of Stock
                                     </span>
                                   </div>
                                   <div>
@@ -1654,28 +1660,14 @@ export default function SwiftHubStorefront() {
                                   <button
                                     type="button"
                                     className="ncard-btn"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      openSelection({
-                                        serviceType: "SUBSCRIPTION",
-                                        bundleCode: sub.id,
-                                        name: sub.name,
-                                        unitPriceGhs: displayPrice,
-                                      });
+                                    disabled
+                                    style={{
+                                      background: "#E2E8F0",
+                                      color: "#64748B",
+                                      cursor: "not-allowed",
                                     }}
                                   >
-                                    Renew TV
-                                    <svg
-                                      viewBox="0 0 20 20"
-                                      fill="currentColor"
-                                      aria-hidden="true"
-                                    >
-                                      <path
-                                        fillRule="evenodd"
-                                        d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-                                        clipRule="evenodd"
-                                      />
-                                    </svg>
+                                    Out of Stock
                                   </button>
                                 </div>
                               </div>
