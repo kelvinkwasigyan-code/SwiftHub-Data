@@ -193,6 +193,7 @@ export default function SwiftHubStorefront() {
   } | null>(null);
 
   // Storefront Number Checker
+  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const [verifyInput, setVerifyInput] = useState("");
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -1294,24 +1295,26 @@ export default function SwiftHubStorefront() {
                 </span>
               </button>
 
-              <a
-                href="https://wa.me/233246309543"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
                 className="quick-tile"
+                onClick={() => {
+                  setVerifyError(null);
+                  setVerifyResult(null);
+                  setVerifyModalOpen(true);
+                }}
               >
                 <span className="quick-icon quick-icon-green">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
                   </svg>
                 </span>
                 <span style={{ minWidth: 0 }}>
-                  <span className="quick-title">Support</span>
-                  <span className="quick-sub" style={{ fontVariantNumeric: "tabular-nums slashed-zero" }}>
-                    0246309543
-                  </span>
+                  <span className="quick-title">Verify Number</span>
+                  <span className="quick-sub">Check if verified</span>
                 </span>
-              </a>
+              </button>
             </div>
 
             {/* Live Delivery Speed Strip */}
@@ -1413,120 +1416,6 @@ export default function SwiftHubStorefront() {
                 </div>
               </div>
             )}
-
-            {/* Compact Verify Number Eligibility Bar */}
-            <div
-              style={{
-                marginTop: "8px",
-                padding: "9px 11px",
-                borderRadius: "10px",
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-                display: "grid",
-                gap: "6px",
-              }}
-            >
-              <form
-                onSubmit={handleStorefrontVerify}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  minWidth: 0,
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  title="Verify number for data"
-                  style={{
-                    width: "30px",
-                    height: "30px",
-                    borderRadius: "8px",
-                    background: "#dcfce7",
-                    color: "#166534",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    <path d="m9 12 2 2 4-4" />
-                  </svg>
-                </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  className="input"
-                  aria-label="Verify number for data"
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    height: "36px",
-                    padding: "0 10px",
-                    fontSize: "0.84rem",
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                  placeholder="Verify number (024...)"
-                  value={verifyInput}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/\D/g, "").slice(0, 10);
-                    setVerifyInput(v);
-                    setVerifyError(null);
-                    if (v.length < 10) setVerifyResult(null);
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="btn btn-dark btn-sm whitespace-nowrap"
-                  style={{ height: "36px", padding: "0 12px", flexShrink: 0 }}
-                  disabled={verifyLoading}
-                >
-                  {verifyLoading ? "..." : "Verify"}
-                </button>
-              </form>
-
-              {verifyError && (
-                <div style={{ fontSize: "0.78rem", color: "#b91c1c", fontWeight: 600 }}>
-                  {verifyError}
-                </div>
-              )}
-
-              {verifyResult && (
-                <div
-                  style={{
-                    padding: "8px 11px",
-                    borderRadius: "9px",
-                    fontSize: "0.8rem",
-                    fontWeight: 600,
-                    background:
-                      verifyResult.verified && verifyResult.servable
-                        ? "var(--success-bg)"
-                        : "var(--warn-bg)",
-                    color:
-                      verifyResult.verified && verifyResult.servable
-                        ? "var(--success-fg)"
-                        : "var(--warn-fg)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "7px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span>
-                    {verifyResult.verified && verifyResult.servable ? "✓" : "⚠"}
-                  </span>
-                  <span>
-                    {verifyResult.message ||
-                      (verifyResult.verified && verifyResult.servable
-                        ? `Verified to receive ${verifyResult.network || ""} data.`
-                        : "Could not confirm this number can receive data.")}
-                  </span>
-                </div>
-              )}
-            </div>
           </div>
         </section>
 
@@ -2918,6 +2807,108 @@ export default function SwiftHubStorefront() {
                   )
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Verify Number Modal */}
+      {verifyModalOpen && (
+        <div className="cw-modal-root" role="dialog" aria-modal="true" aria-label="Verify number for data">
+          <div className="cw-modal-backdrop" onClick={() => setVerifyModalOpen(false)} />
+          <div className="cw-modal-card" style={{ maxWidth: "420px" }}>
+            <div className="cw-hero-header" style={{ padding: "18px 20px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800 }}>
+                    Verify Number for Data
+                  </h2>
+                  <p style={{ margin: "3px 0 0", fontSize: "0.78rem", opacity: 0.85 }}>
+                    Check if a Ghana SIM can receive data bundles before paying.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="cw-close-btn"
+                  onClick={() => setVerifyModalOpen(false)}
+                  aria-label="Close verify modal"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div className="cw-body" style={{ display: "grid", gap: "12px" }}>
+              <form onSubmit={handleStorefrontVerify} style={{ display: "grid", gap: "10px" }}>
+                <div>
+                  <label htmlFor="verify-phone-input" className="field-label">
+                    Phone Number (10 digits)
+                  </label>
+                  <input
+                    id="verify-phone-input"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    className="input"
+                    style={{ fontVariantNumeric: "tabular-nums" }}
+                    placeholder="e.g. 0241234567"
+                    value={verifyInput}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "").slice(0, 10);
+                      setVerifyInput(v);
+                      setVerifyError(null);
+                      if (v.length < 10) setVerifyResult(null);
+                    }}
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-dark btn-full whitespace-nowrap"
+                  disabled={verifyLoading}
+                >
+                  {verifyLoading ? "Checking..." : "Check Verification"}
+                </button>
+              </form>
+
+              {verifyError && (
+                <div className="alert-error" style={{ fontSize: "0.84rem" }}>
+                  {verifyError}
+                </div>
+              )}
+
+              {verifyResult && (
+                <div
+                  style={{
+                    padding: "12px 14px",
+                    borderRadius: "10px",
+                    fontSize: "0.85rem",
+                    fontWeight: 600,
+                    background:
+                      verifyResult.verified && verifyResult.servable
+                        ? "var(--success-bg)"
+                        : "var(--warn-bg)",
+                    color:
+                      verifyResult.verified && verifyResult.servable
+                        ? "var(--success-fg)"
+                        : "var(--warn-fg)",
+                    display: "grid",
+                    gap: "4px",
+                  }}
+                >
+                  <div style={{ fontWeight: 800 }}>
+                    {verifyResult.verified && verifyResult.servable
+                      ? "✓ Verified to Receive Data"
+                      : "⚠ Not Verified / Needs Review"}
+                  </div>
+                  <div style={{ fontSize: "0.8rem", fontWeight: 500 }}>
+                    {verifyResult.message ||
+                      (verifyResult.verified && verifyResult.servable
+                        ? `Number is eligible for ${verifyResult.network || ""} data bundles.`
+                        : "Could not confirm this number can receive data.")}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
