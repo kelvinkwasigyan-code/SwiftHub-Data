@@ -28,5 +28,11 @@
     "VAPID_SUBJECT": "mailto:agbovesimon22@gmail.com",
     "WEBAUTHN_ORIGIN": "https://swifthubdata.com",
     "WEBAUTHN_RP_ID": "swifthubdata.com"
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
   }
 }
