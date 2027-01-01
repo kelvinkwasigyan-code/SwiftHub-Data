@@ -521,11 +521,16 @@ export default function SwiftHubStorefront() {
         `Prefix ${nextPhone.slice(0, 3)} belongs to ${networkName(detected)} — switched to ${nextName}.`
       );
     } else {
+      (document.activeElement as HTMLElement | null)?.blur?.();
       setCheckoutOpen(false);
       setPrefixRedirectNote(
         `Prefix ${nextPhone.slice(0, 3)} belongs to ${networkName(detected)} — redirected to ${networkName(detected)} bundles.`
       );
-      document.getElementById("bundles")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => {
+        document
+          .getElementById("network-tabs")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
     }
   }
 
@@ -1197,7 +1202,7 @@ export default function SwiftHubStorefront() {
 
             {categoryTab === "DATA" && (
               <>
-                <div className="filter-bar">
+                <div id="network-tabs" className="filter-bar" style={{ scrollMarginTop: "80px" }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700 }}>
                       90-Day Data Bundles
