@@ -754,6 +754,36 @@ select {
   text-overflow: ellipsis;
 }
 
+@media (max-width: 520px) {
+  .quick-tile {
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .quick-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .quick-title {
+    font-size: 0.78rem;
+    line-height: 1.2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+
+  .quick-sub {
+    font-size: 0.68rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    margin-top: 2px;
+  }
+}
+
 /* Catalog Section */
 .catalog-section {
   padding: 12px 0 48px;
