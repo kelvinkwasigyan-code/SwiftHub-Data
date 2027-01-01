@@ -31,7 +31,7 @@ export async function alertAdmin(
   }
 
   const adminEmail =
-    process.env.ADMIN_ALERT_EMAIL?.trim() || "agbovesimon22@gmail.com";
+    process.env.ADMIN_ALERT_EMAIL?.trim() || "simonkobby22@gmail.com";
   await sendResendEmail({
     to: adminEmail,
     subject: `[SWIFTHUB DATA] ${title}`,

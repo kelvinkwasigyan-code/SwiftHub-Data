@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     const adminEmail =
       settings.alerts.alertEmailRecipient?.trim() ||
       process.env.ADMIN_ALERT_EMAIL?.trim() ||
-      "agbovesimon22@gmail.com";
+      "simonkobby22@gmail.com";
 
     if (body.channel === "telegram") {
       if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
