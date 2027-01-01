@@ -1868,22 +1868,6 @@ export default function AdminDashboardPage() {
           {tab === "wallets" && (
             <div style={{ display: "grid", gap: "16px", minWidth: 0 }}>
               <div className="stats-row">
-                <div className="stat-box" style={{ background: "var(--accent-soft)", borderColor: "var(--accent-border)" }}>
-                  <div className="stat-label">Upstream Supplier Balance</div>
-                  <div className="stat-val mono">
-                    {overview.kpis.wholesaleLiquidity.balance !== null
-                      ? `GHS ${overview.kpis.wholesaleLiquidity.balance.toFixed(2)}`
-                      : overview.mode}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-dark btn-sm whitespace-nowrap"
-                    style={{ marginTop: "8px" }}
-                    onClick={() => loadOverview(timeframe)}
-                  >
-                    ↻ Reload Balance
-                  </button>
-                </div>
                 <div className="stat-box">
                   <div className="stat-label">Total Wallet Users</div>
                   <div className="stat-val mono">{walletsData.stats.totalUsers}</div>
