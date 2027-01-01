@@ -30,6 +30,7 @@ import {
   sendCarrierLockTelegramAlert,
   sendDeliveryTelegramAlert,
   sendLowBalanceHoldTelegramAlert,
+  sendNewOrderTelegramAlert,
   sendTelegramWaitingAlert,
 } from "./telegram";
 
@@ -143,6 +144,9 @@ export async function fulfillOrder(
   order: OrderRow
 ): Promise<void> {
   const mode = getFulfillmentMode(env);
+
+  // Fire deduplicated New Order Placed alert to Telegram across all payment paths
+  await sendNewOrderTelegramAlert(order).catch(() => {});
 
   if (mode === "MANUAL") {
     await updateOrderStatus(order.id, {

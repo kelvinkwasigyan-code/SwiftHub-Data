@@ -82,10 +82,12 @@ function getOrderProfitMetrics(order: OrderRow): {
 
 // In-memory atomic deduplication guards
 const deliveredMemorySet = new Set<string>();
+const newOrderMemorySet = new Set<string>();
 const waitingMemorySet = new Set<string>();
 const manualActionMemorySet = new Set<string>();
 
 const DEDUP_DELIVERED_KEY = "telegram_dedup_delivered";
+const DEDUP_NEW_ORDER_KEY = "telegram_dedup_new_order";
 const DEDUP_WAITING_KEY = "telegram_dedup_waiting";
 const DEDUP_MANUAL_KEY = "telegram_dedup_manual";
 const LOW_BALANCE_COOLDOWN_KEY = "telegram_low_balance_cooldown";
@@ -177,6 +179,13 @@ export async function sendTelegramAlert(
 }
 
 export async function sendNewOrderTelegramAlert(order: OrderRow): Promise<boolean> {
+  const already = await hasAndMarkDedup(
+    newOrderMemorySet,
+    DEDUP_NEW_ORDER_KEY,
+    order.id
+  );
+  if (already) return false;
+
   const { chargedGhs, agentMarginGhs, adminProfitGhs, isAgent } =
     getOrderProfitMetrics(order);
   const lines = [

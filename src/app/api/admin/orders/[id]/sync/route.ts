@@ -3,6 +3,7 @@ import { isAdminAuthorized } from "@/lib/adminAuth";
 import { pollOrderStatus } from "@/lib/bundleServer";
 import { getOrderById, updateOrderStatus } from "@/lib/db";
 import { getEnv, getFulfillmentMode } from "@/lib/env";
+import { sendDeliveryTelegramAlert } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ export async function POST(
         status: "DELIVERED",
         failure_reason: null,
       });
+      await sendDeliveryTelegramAlert({ ...order, status: "DELIVERED" }).catch(() => {});
     } else if (supplierStatus === "FAILED") {
       await updateOrderStatus(order.id, {
         status: "FAILED_DELIVERY",

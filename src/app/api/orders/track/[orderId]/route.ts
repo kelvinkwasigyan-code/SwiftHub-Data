@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOrderById, maskPhone, updateOrderStatus } from "@/lib/db";
 import { pollOrderStatus } from "@/lib/bundleServer";
 import { getEnv, getFulfillmentMode } from "@/lib/env";
+import { sendDeliveryTelegramAlert } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function GET(
             failure_reason: null,
           });
           order = (await getOrderById(order.id)) || order;
+          await sendDeliveryTelegramAlert(order).catch(() => {});
         } else if (supplierStatus === "FAILED") {
           await updateOrderStatus(order.id, {
             status: "FAILED_DELIVERY",
