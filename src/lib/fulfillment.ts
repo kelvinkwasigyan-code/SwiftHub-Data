@@ -433,9 +433,26 @@ export async function fulfillOrder(
       });
     }
   } catch (err) {
+    // 5. Timeout / AbortError / ETIMEDOUT / ECONNRESET shield: never auto-refund ambiguous outcomes
+    const errMsg = err instanceof Error ? err.message : "Supplier API error";
+    const isAmbiguous =
+      /abort|timeout|etimedout|econnreset|fetch failed|network/i.test(errMsg) ||
+      Boolean(order.supplier_order_id);
     await updateOrderStatus(order.id, {
-      status: "FAILED_DELIVERY",
-      failure_reason: err instanceof Error ? err.message : "Supplier API error",
+      status: isAmbiguous ? "PROCESSING_SUPPLIER" : "FAILED_DELIVERY",
+      failure_reason: isAmbiguous
+        ? `Needs reconciliation (ambiguous response): ${errMsg}`
+        : errMsg,
     });
+    await logAuditEvent({
+      orderId: order.id,
+      actor: "SYSTEM",
+      action: isAmbiguous ? "DISPATCH_NEEDS_RECONCILIATION" : "DISPATCH_FAILED",
+      details: errMsg,
+    });
+    await sendTelegramWaitingAlert(
+      order,
+      isAmbiguous ? `Needs reconciliation: ${errMsg}` : errMsg
+    );
   }
 }

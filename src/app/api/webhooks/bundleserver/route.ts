@@ -3,6 +3,7 @@ import { logWebhookEvent } from "@/lib/adminDb";
 import { verifyBundleServerWebhookSignature } from "@/lib/bundleServer";
 import {
   findOrderByAnyRef,
+  logAuditEvent,
   recordReferralCommission,
   refundOrderOnce,
   resetNetworkOutageCounter,
@@ -15,9 +16,12 @@ import {
 } from "@/lib/env";
 import { sendOrderSmsAlert } from "@/lib/sms";
 import {
+  escapeTelegramHtml,
+  formatAccraTime,
   sendAutoRefundTelegramAlert,
   sendCarrierLockTelegramAlert,
   sendDeliveryTelegramAlert,
+  sendTelegramAlert,
 } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -111,6 +115,30 @@ export async function POST(req: Request) {
           if (order.status === "DELIVERED") return;
 
           if (event === "order.delivered") {
+            // 7. Terminal state check: delivered webhook on an already-refunded order = CRITICAL MONEY-LOSS ALERT
+            if (order.wallet_refunded || order.agent_refunded) {
+              const amountGhs =
+                Number(order.subtotal_pesewas || order.amount_pesewas || 0) / 100;
+              await logAuditEvent({
+                orderId: order.id,
+                actor: "BUNDLESERVER_WEBHOOK",
+                action: "CRITICAL_MONEY_LOSS_DELIVERED_AFTER_REFUND",
+                details: `CRITICAL: Delivered webhook received for already-refunded order ${order.id} (GH₵ ${amountGhs.toFixed(2)}, phone ${order.recipient_phone || "-"}, user ${order.user_id || order.agent_id || order.customer_email}). Recover funds manually.`,
+              });
+              await sendTelegramAlert(
+                [
+                  `<b>🚨 CRITICAL MONEY-LOSS ALERT</b>`,
+                  `A <b>delivered</b> webhook arrived for an <b>already-refunded</b> order!`,
+                  `Ref: <code>${escapeTelegramHtml(order.id)}</code>`,
+                  `Package: <b>${escapeTelegramHtml(order.package_name)}</b>`,
+                  `Phone: <code>${escapeTelegramHtml(order.recipient_phone || "-")}</code>`,
+                  `Amount: <b>GH₵ ${amountGhs.toFixed(2)}</b>`,
+                  `Recover From: ${escapeTelegramHtml(order.user_id || order.agent_id || order.customer_email)}`,
+                  `Time: ${escapeTelegramHtml(formatAccraTime())}`,
+                ].join("\n")
+              );
+              return;
+            }
             await updateOrderStatus(order.id, {
               status: "DELIVERED",
               failure_reason: null,
@@ -124,6 +152,7 @@ export async function POST(req: Request) {
             );
             await sendDeliveryTelegramAlert({ ...order, status: "DELIVERED" });
           } else if (event === "order.failed") {
+            if (order.wallet_refunded || order.agent_refunded) return;
             const reason =
               data.reason || data.message || "Supplier reported delivery failure";
             await refundOrderOnce(order.id, "BUNDLESERVER_WEBHOOK", reason);

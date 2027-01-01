@@ -36,6 +36,15 @@ export async function POST(
       );
     }
 
+    if (order.supplier_order_id) {
+      return NextResponse.json(
+        {
+          error: `Order already has Bundle Server ID (${order.supplier_order_id}). Sync live status before retrying to prevent double delivery.`,
+        },
+        { status: 409 }
+      );
+    }
+
     await fulfillOrder(env, order);
     const updated = await getOrderById(id);
     return NextResponse.json({ ok: true, order: updated });
