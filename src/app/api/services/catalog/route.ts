@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAdminSetting } from "@/lib/adminDb";
 import { getSessionFromCookies } from "@/lib/auth";
 import {
   AFA_CONFIG,
@@ -83,7 +84,25 @@ export async function GET() {
       }
     }
 
-    const networkLocks = await getNetworkLocks();
+    const [networkLocks, pricingOverrides] = await Promise.all([
+      getNetworkLocks(),
+      getAdminSetting<{
+        retail?: Record<string, number>;
+        agent?: Record<string, number>;
+      }>("pricing_overrides"),
+    ]);
+
+    const dataPackages = DATA_PACKAGES.map((pkg) => ({
+      ...pkg,
+      priceGhs:
+        pricingOverrides?.retail?.[pkg.bundleCode] !== undefined
+          ? Number(pricingOverrides.retail[pkg.bundleCode])
+          : pkg.priceGhs,
+      agentPriceGhs:
+        pricingOverrides?.agent?.[pkg.bundleCode] !== undefined
+          ? Number(pricingOverrides.agent[pkg.bundleCode])
+          : pkg.agentPriceGhs,
+    }));
 
     return NextResponse.json({
       mode,
@@ -101,7 +120,7 @@ export async function GET() {
             referral_code: user.referral_code,
           }
         : null,
-      dataPackages: DATA_PACKAGES,
+      dataPackages,
       checkers,
       subscriptions,
       afa: AFA_CONFIG,

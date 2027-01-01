@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAdminSetting } from "@/lib/adminDb";
 import { getSessionFromCookies } from "@/lib/auth";
 import {
   AFA_CONFIG,
@@ -155,7 +156,19 @@ export async function POST(req: Request) {
       network = pkg.network;
       bundleCode = pkg.bundleCode;
       packageName = `${pkg.name} (90-Day)`;
-      const unitPrice = priceTier === "AGENT" ? pkg.agentPriceGhs : pkg.priceGhs;
+      const pricingOverrides = await getAdminSetting<{
+        retail?: Record<string, number>;
+        agent?: Record<string, number>;
+      }>("pricing_overrides");
+      const retailPrice =
+        pricingOverrides?.retail?.[pkg.bundleCode] !== undefined
+          ? Number(pricingOverrides.retail[pkg.bundleCode])
+          : pkg.priceGhs;
+      const agentPrice =
+        pricingOverrides?.agent?.[pkg.bundleCode] !== undefined
+          ? Number(pricingOverrides.agent[pkg.bundleCode])
+          : pkg.agentPriceGhs;
+      const unitPrice = priceTier === "AGENT" ? agentPrice : retailPrice;
       subtotalPesewas = toPesewas(unitPrice);
     } else if (body.serviceType === "AIRTIME") {
       const phone = normalizeGhanaPhone(body.recipientPhone || "");
