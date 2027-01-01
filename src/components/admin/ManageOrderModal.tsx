@@ -277,7 +277,7 @@ export function ManageOrderModal({
               {isRefunded && (
                 <div className="alert-error">
                   <strong>Already Refunded:</strong> Double-loss protection locked
-                  Retry, Switch Provider, and Refund actions.
+                  Retry and Refund actions.
                 </div>
               )}
               {order.status === "AWAITING_DISPATCH" && !isRefunded && (
@@ -460,21 +460,6 @@ export function ManageOrderModal({
                 onClick={() => onAction(order.id, "retry")}
               >
                 ↻ Retry Dispatch
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-outline btn-sm whitespace-nowrap"
-                style={{ width: "100%", justifyContent: "center" }}
-                disabled={
-                  busy ||
-                  isRefunded ||
-                  order.status === "DELIVERED" ||
-                  Boolean(order.supplier_order_id)
-                }
-                onClick={() => onAction(order.id, "switch-provider")}
-              >
-                ⇄ Switch Provider
               </button>
 
               <button
