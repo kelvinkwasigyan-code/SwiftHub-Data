@@ -1656,11 +1656,8 @@ export default function AdminDashboardPage() {
                           <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0F172A" }}>
                             {o.package_name}
                           </div>
-                          <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap", marginTop: "4px" }}>
-                            <span className="status-pill" style={{ fontSize: "0.66rem" }}>
-                              {o.supplier_provider}
-                            </span>
-                            {needsVerify && (
+                          {needsVerify && (
+                            <div style={{ marginTop: "4px" }}>
                               <span
                                 className="status-pill"
                                 style={{
@@ -1671,8 +1668,8 @@ export default function AdminDashboardPage() {
                               >
                                 Needs Verify
                               </span>
-                            )}
-                          </div>
+                            </div>
+                          )}
                         </div>
                         <div
                           style={{
@@ -1773,7 +1770,6 @@ export default function AdminDashboardPage() {
                           </td>
                           <td>
                             <div>{o.package_name}</div>
-                            <span className="status-pill">{o.supplier_provider}</span>
                           </td>
                           <td>
                             {o.recipient_phone ? (
