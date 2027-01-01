@@ -1553,6 +1553,25 @@ export default function AdminDashboardPage() {
                       ? { background: "#FFF1F2", color: "#BE123C", border: "1px solid #FECDD3" }
                       : { background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" };
 
+                  let afaName = "";
+                  if (o.afa_details_json) {
+                    try {
+                      const parsed = JSON.parse(o.afa_details_json) as { full_name?: string };
+                      if (parsed.full_name) afaName = parsed.full_name;
+                    } catch {
+                      // ignore malformed JSON
+                    }
+                  }
+                  const matchedAgent = o.agent_id
+                    ? agents.find((a) => a.id === o.agent_id)?.full_name || ""
+                    : "";
+                  const emailLabel =
+                    o.customer_email && !o.customer_email.endsWith("@guest.swifthubdata.com")
+                      ? o.customer_email
+                      : "";
+                  const customerLabel = afaName || matchedAgent || emailLabel || "Guest Customer";
+                  const primaryPhone = o.recipient_phone || o.customer_wallet_phone || "No Phone";
+
                   return (
                     <div
                       key={o.id}
@@ -1569,23 +1588,35 @@ export default function AdminDashboardPage() {
                         minWidth: 0,
                       }}
                     >
-                      {/* Top Row: ID + Date | Status */}
+                      {/* Top Row: Customer Number + Name + Date | Status */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
                         <div style={{ minWidth: 0 }}>
                           <div
                             style={{
                               fontWeight: 800,
-                              fontSize: "0.86rem",
+                              fontSize: "0.95rem",
                               color: "#0F172A",
                               fontVariantNumeric: "slashed-zero tabular-nums",
-                              wordBreak: "break-all",
                             }}
                           >
-                            {o.id}
+                            {primaryPhone}
                           </div>
                           <div
                             style={{
-                              fontSize: "0.72rem",
+                              fontSize: "0.78rem",
+                              fontWeight: 600,
+                              color: "#334155",
+                              marginTop: "1px",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {customerLabel}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.7rem",
                               color: "#64748B",
                               fontVariantNumeric: "slashed-zero tabular-nums",
                               marginTop: "2px",
@@ -1651,7 +1682,7 @@ export default function AdminDashboardPage() {
                         </div>
                       </div>
 
-                      {/* Bottom Row: Phone Filter | Manage Button */}
+                      {/* Bottom Row: Filter by Phone | Manage Button */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                         {o.recipient_phone ? (
                           <button
@@ -1659,18 +1690,17 @@ export default function AdminDashboardPage() {
                             className="btn btn-outline btn-sm whitespace-nowrap"
                             style={{
                               padding: "4px 10px",
-                              fontSize: "0.78rem",
-                              fontVariantNumeric: "slashed-zero tabular-nums",
+                              fontSize: "0.76rem",
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
                               setOrderSearch(o.recipient_phone!);
                             }}
                           >
-                            {o.recipient_phone}
+                            Filter Number
                           </button>
                         ) : (
-                          <span style={{ fontSize: "0.78rem", color: "#94A3B8" }}>No phone</span>
+                          <span />
                         )}
 
                         <button
