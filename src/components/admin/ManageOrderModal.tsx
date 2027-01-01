@@ -10,7 +10,7 @@ interface ManageOrderModalProps {
   onClose: () => void;
   onAction: (
     orderId: string,
-    action: "sync" | "retry" | "complete" | "switch-provider" | "refund"
+    action: "sync" | "retry" | "complete" | "refund"
   ) => Promise<void>;
   onDelete: (orderId: string) => Promise<void>;
   onFilterCustomer: (phone: string) => void;

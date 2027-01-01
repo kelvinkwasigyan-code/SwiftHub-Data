@@ -456,10 +456,16 @@ export default function AdminDashboardPage() {
 
   async function handleOrderAction(
     orderId: string,
-    action: "sync" | "retry" | "complete" | "switch-provider" | "refund"
+    action: "sync" | "retry" | "complete" | "refund"
   ) {
     setBusyOrder(true);
     setBannerMsg(null);
+    const actionLabels: Record<typeof action, string> = {
+      retry: "re-dispatched",
+      sync: "synced with provider",
+      complete: "marked as delivered",
+      refund: "refunded",
+    };
     try {
       const res = await fetch(
         `/api/admin/orders/${encodeURIComponent(orderId)}/${action}`,
@@ -467,9 +473,9 @@ export default function AdminDashboardPage() {
       );
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setBannerMsg(json.error || `Action ${action} failed.`);
+        setBannerMsg(json.error || `Failed to update order (${actionLabels[action]}).`);
       } else {
-        setBannerMsg(`Order ${orderId} updated (${action}).`);
+        setBannerMsg(`Order ${orderId} ${actionLabels[action]}.`);
       }
       const updatedList = await loadOrders();
       const refreshed = updatedList.find((o) => o.id === orderId) || null;
