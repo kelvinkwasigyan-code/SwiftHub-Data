@@ -183,6 +183,26 @@ export default function SwiftHubStorefront() {
   const [portedOverride, setPortedOverride] = useState(false);
   const [previousSelection, setPreviousSelection] = useState<CheckoutSelection | null>(null);
   const [prefixRedirectNote, setPrefixRedirectNote] = useState<string | null>(null);
+  const [coVerifyLoading, setCoVerifyLoading] = useState(false);
+  const [coVerifyResult, setCoVerifyResult] = useState<{
+    verified: boolean;
+    servable: boolean;
+    network?: string;
+    account_name?: string | null;
+    message?: string;
+  } | null>(null);
+
+  // Storefront Number Checker
+  const [verifyInput, setVerifyInput] = useState("");
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyResult, setVerifyResult] = useState<{
+    verified: boolean;
+    servable: boolean;
+    network?: string;
+    account_name?: string | null;
+    message?: string;
+  } | null>(null);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   // AFA Fields
@@ -465,7 +485,97 @@ export default function SwiftHubStorefront() {
     setPortedOverride(false);
     setPreviousSelection(null);
     setPrefixRedirectNote(null);
+    setCoVerifyResult(null);
+    setCoVerifyLoading(false);
     setCheckoutOpen(true);
+  }
+
+  useEffect(() => {
+    if (!checkoutOpen || selection?.serviceType !== "DATA" || coPhone.length !== 10) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setCoVerifyLoading(true);
+      try {
+        const res = await fetch("/api/verify-phone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone_number: coPhone,
+            network: selection.network || detectNetwork(coPhone) || "MTN",
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          verified?: boolean;
+          servable?: boolean;
+          network?: string;
+          account_name?: string | null;
+          message?: string;
+        };
+        if (!cancelled && res.ok) {
+          setCoVerifyResult({
+            verified: Boolean(data.verified),
+            servable: data.servable !== undefined ? Boolean(data.servable) : Boolean(data.verified),
+            network: data.network,
+            account_name: data.account_name,
+            message: data.message,
+          });
+        }
+      } catch {
+        // non-blocking
+      } finally {
+        if (!cancelled) setCoVerifyLoading(false);
+      }
+    }, 260);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [checkoutOpen, selection?.serviceType, selection?.network, coPhone]);
+
+  async function handleStorefrontVerify(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = verifyInput.replace(/\D/g, "");
+    if (cleaned.length !== 10 || !cleaned.startsWith("0")) {
+      setVerifyError("Enter a valid 10-digit Ghana phone number (e.g. 0241234567).");
+      setVerifyResult(null);
+      return;
+    }
+    setVerifyLoading(true);
+    setVerifyError(null);
+    setVerifyResult(null);
+    try {
+      const detected = detectNetwork(cleaned) || "MTN";
+      const res = await fetch("/api/verify-phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone_number: cleaned, network: detected }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        verified?: boolean;
+        servable?: boolean;
+        network?: string;
+        account_name?: string | null;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setVerifyError(data.error || "Unable to verify number right now.");
+      } else {
+        setVerifyResult({
+          verified: Boolean(data.verified),
+          servable: data.servable !== undefined ? Boolean(data.servable) : Boolean(data.verified),
+          network: data.network || detected,
+          account_name: data.account_name,
+          message: data.message,
+        });
+      }
+    } catch {
+      setVerifyError("Network error while checking number.");
+    } finally {
+      setVerifyLoading(false);
+    }
   }
 
   function handleCoPhoneChange(raw: string) {
@@ -1171,6 +1281,132 @@ export default function SwiftHubStorefront() {
                   </span>
                 </span>
               </a>
+            </div>
+
+            {/* Verify Number Eligibility Card */}
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "12px 14px",
+                borderRadius: "12px",
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.04)",
+                display: "grid",
+                gap: "8px",
+              }}
+            >
+              <form
+                onSubmit={handleStorefrontVerify}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 200px" }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: "30px",
+                      height: "30px",
+                      borderRadius: "8px",
+                      background: "#dcfce7",
+                      color: "#166534",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--ink)" }}>
+                      Verify Number for Data
+                    </div>
+                    <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
+                      Check if a SIM can receive data before paying
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: "6px", flex: "1 1 210px", minWidth: 0 }}>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    className="input"
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      height: "38px",
+                      padding: "0 11px",
+                      fontSize: "0.85rem",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                    placeholder="0241234567"
+                    value={verifyInput}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "").slice(0, 10);
+                      setVerifyInput(v);
+                      setVerifyError(null);
+                      if (v.length < 10) setVerifyResult(null);
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-dark btn-sm whitespace-nowrap"
+                    style={{ height: "38px", padding: "0 14px" }}
+                    disabled={verifyLoading}
+                  >
+                    {verifyLoading ? "Checking..." : "Check"}
+                  </button>
+                </div>
+              </form>
+
+              {verifyError && (
+                <div style={{ fontSize: "0.78rem", color: "#b91c1c", fontWeight: 600 }}>
+                  {verifyError}
+                </div>
+              )}
+
+              {verifyResult && (
+                <div
+                  style={{
+                    padding: "8px 11px",
+                    borderRadius: "9px",
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    background:
+                      verifyResult.verified && verifyResult.servable
+                        ? "var(--success-bg)"
+                        : "var(--warn-bg)",
+                    color:
+                      verifyResult.verified && verifyResult.servable
+                        ? "var(--success-fg)"
+                        : "var(--warn-fg)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span>
+                    {verifyResult.verified && verifyResult.servable ? "✓" : "⚠"}
+                  </span>
+                  <span>
+                    {verifyResult.message ||
+                      (verifyResult.verified && verifyResult.servable
+                        ? `Verified to receive ${verifyResult.network || ""} data.`
+                        : "Could not confirm this number can receive data.")}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -2324,9 +2560,41 @@ export default function SwiftHubStorefront() {
                       maxLength={10}
                       placeholder="0241234567"
                       value={coPhone}
-                      onChange={(e) => handleCoPhoneChange(e.target.value)}
+                      onChange={(e) => {
+                        setCoVerifyResult(null);
+                        handleCoPhoneChange(e.target.value);
+                      }}
                       className="input mono"
                     />
+                    {selection.serviceType === "DATA" &&
+                      coPhone.length === 10 &&
+                      (coVerifyLoading || coVerifyResult) && (
+                        <div
+                          style={{
+                            marginTop: "6px",
+                            padding: "6px 10px",
+                            borderRadius: "8px",
+                            fontSize: "0.76rem",
+                            fontWeight: 600,
+                            background: coVerifyLoading
+                              ? "var(--bg)"
+                              : coVerifyResult?.verified && coVerifyResult?.servable
+                              ? "var(--success-bg)"
+                              : "var(--warn-bg)",
+                            color: coVerifyLoading
+                              ? "var(--muted)"
+                              : coVerifyResult?.verified && coVerifyResult?.servable
+                              ? "var(--success-fg)"
+                              : "var(--warn-fg)",
+                          }}
+                        >
+                          {coVerifyLoading
+                            ? "Checking number eligibility..."
+                            : coVerifyResult?.verified && coVerifyResult?.servable
+                            ? `✓ ${coVerifyResult.message || "Verified to receive data."}`
+                            : `⚠ ${coVerifyResult?.message || "Could not verify number — double-check before paying."}`}
+                        </div>
+                      )}
                     {prefixRedirectNote && previousSelection && (
                       <div
                         className="alert-warn"
