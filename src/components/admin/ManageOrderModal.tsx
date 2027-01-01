@@ -86,7 +86,7 @@ export function ManageOrderModal({
           borderRadius: "18px",
         }}
       >
-        {/* Sticky Navy Header */}
+        {/* Sticky Compact Navy Header */}
         <div
           style={{
             position: "sticky",
@@ -94,32 +94,21 @@ export function ManageOrderModal({
             zIndex: 5,
             background: "linear-gradient(135deg, #0F172A 0%, #172554 100%)",
             color: "#FFFFFF",
-            padding: "16px 18px",
+            padding: "12px 14px",
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "flex-start",
-            gap: "12px",
+            alignItems: "center",
+            gap: "10px",
             borderBottom: "1px solid rgba(255,255,255,0.1)",
           }}
         >
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginBottom: "2px" }}>
               <span
                 style={{
-                  fontSize: "0.7rem",
+                  fontSize: "0.66rem",
                   fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  color: "#94A3B8",
-                }}
-              >
-                Order Operations
-              </span>
-              <span
-                style={{
-                  fontSize: "0.68rem",
-                  fontWeight: 700,
-                  padding: "2px 8px",
+                  padding: "1px 7px",
                   borderRadius: "9999px",
                   background: statusTone.bg,
                   color: statusTone.text,
@@ -132,9 +121,9 @@ export function ManageOrderModal({
               {order.network && (
                 <span
                   style={{
-                    fontSize: "0.68rem",
+                    fontSize: "0.66rem",
                     fontWeight: 700,
-                    padding: "2px 8px",
+                    padding: "1px 7px",
                     borderRadius: "9999px",
                     background: "rgba(255,255,255,0.1)",
                     color: "#E2E8F0",
@@ -148,10 +137,12 @@ export function ManageOrderModal({
             <h2
               style={{
                 margin: 0,
-                fontSize: "1.05rem",
+                fontSize: "0.95rem",
                 fontWeight: 800,
                 fontVariantNumeric: "slashed-zero tabular-nums",
-                wordBreak: "break-all",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
                 color: "#FFFFFF",
               }}
             >
@@ -163,13 +154,13 @@ export function ManageOrderModal({
             onClick={onClose}
             aria-label="Close modal"
             style={{
-              width: "34px",
-              height: "34px",
-              borderRadius: "10px",
+              width: "30px",
+              height: "30px",
+              borderRadius: "8px",
               border: "1px solid rgba(255,255,255,0.2)",
               background: "rgba(255,255,255,0.08)",
               color: "#FFFFFF",
-              fontSize: "18px",
+              fontSize: "17px",
               fontWeight: 700,
               cursor: "pointer",
               display: "grid",
@@ -181,32 +172,32 @@ export function ManageOrderModal({
           </button>
         </div>
 
-        <div style={{ padding: "16px", display: "grid", gap: "14px", minWidth: 0 }}>
-          {/* Financial Hero Strip */}
+        <div style={{ padding: "12px", display: "grid", gap: "10px", minWidth: 0 }}>
+          {/* Compact 3-Column Financial Strip */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
-              gap: "8px",
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              gap: "6px",
             }}
           >
             <div
               style={{
                 background: "#FFFFFF",
                 border: "1px solid #E2E8F0",
-                borderRadius: "12px",
-                padding: "12px",
+                borderRadius: "10px",
+                padding: "8px 10px",
                 minWidth: 0,
               }}
             >
-              <div style={{ fontSize: "0.7rem", fontWeight: 600, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <div style={{ fontSize: "0.65rem", fontWeight: 600, color: "#64748B", textTransform: "uppercase" }}>
                 Charged
               </div>
               <div
                 style={{
-                  marginTop: "4px",
+                  marginTop: "2px",
                   fontWeight: 800,
-                  fontSize: "1rem",
+                  fontSize: "0.88rem",
                   color: "#0F172A",
                   fontVariantNumeric: "slashed-zero tabular-nums",
                   whiteSpace: "nowrap",
@@ -220,19 +211,19 @@ export function ManageOrderModal({
               style={{
                 background: "#FFFFFF",
                 border: "1px solid #E2E8F0",
-                borderRadius: "12px",
-                padding: "12px",
+                borderRadius: "10px",
+                padding: "8px 10px",
                 minWidth: 0,
               }}
             >
-              <div style={{ fontSize: "0.7rem", fontWeight: 600, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <div style={{ fontSize: "0.65rem", fontWeight: 600, color: "#64748B", textTransform: "uppercase" }}>
                 Wholesale
               </div>
               <div
                 style={{
-                  marginTop: "4px",
+                  marginTop: "2px",
                   fontWeight: 800,
-                  fontSize: "1rem",
+                  fontSize: "0.88rem",
                   color: "#0F172A",
                   fontVariantNumeric: "slashed-zero tabular-nums",
                   whiteSpace: "nowrap",
@@ -246,19 +237,19 @@ export function ManageOrderModal({
               style={{
                 background: "#ECFDF5",
                 border: "1px solid #A7F3D0",
-                borderRadius: "12px",
-                padding: "12px",
+                borderRadius: "10px",
+                padding: "8px 10px",
                 minWidth: 0,
               }}
             >
-              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#065F46", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Admin Profit
+              <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "#065F46", textTransform: "uppercase" }}>
+                Profit
               </div>
               <div
                 style={{
-                  marginTop: "4px",
+                  marginTop: "2px",
                   fontWeight: 800,
-                  fontSize: "1rem",
+                  fontSize: "0.88rem",
                   color: "#047857",
                   fontVariantNumeric: "slashed-zero tabular-nums",
                   whiteSpace: "nowrap",
@@ -273,48 +264,45 @@ export function ManageOrderModal({
           {(isRefunded ||
             (order.status === "AWAITING_DISPATCH" && !isRefunded) ||
             order.failure_reason) && (
-            <div style={{ display: "grid", gap: "8px" }}>
+            <div style={{ display: "grid", gap: "6px" }}>
               {isRefunded && (
-                <div className="alert-error">
-                  <strong>Already Refunded:</strong> Double-loss protection locked
-                  Retry and Refund actions.
+                <div className="alert-error" style={{ padding: "8px 10px", fontSize: "0.78rem" }}>
+                  <strong>Already Refunded:</strong> Retry &amp; Refund locked.
                 </div>
               )}
               {order.status === "AWAITING_DISPATCH" && !isRefunded && (
-                <div className="alert-warn">
-                  <strong>Held Pending:</strong> Order is queued in{" "}
-                  <span>AWAITING_DISPATCH</span> (low wholesale balance or manual
-                  mode). Restock and click Retry Dispatch.
+                <div className="alert-warn" style={{ padding: "8px 10px", fontSize: "0.78rem" }}>
+                  <strong>Held Pending:</strong> Queued in AWAITING_DISPATCH. Restock &amp; click Retry Dispatch.
                 </div>
               )}
               {order.failure_reason && (
-                <div className="alert-warn" style={{ wordBreak: "break-word" }}>
-                  <strong>Failure / Routing Note:</strong> {order.failure_reason}
+                <div className="alert-warn" style={{ padding: "8px 10px", fontSize: "0.78rem", wordBreak: "break-word" }}>
+                  <strong>Note:</strong> {order.failure_reason}
                 </div>
               )}
             </div>
           )}
 
-          {/* Details Card */}
+          {/* Compact 2-Column Details Card */}
           <div
             style={{
               background: "#FFFFFF",
               border: "1px solid #E2E8F0",
-              borderRadius: "14px",
-              padding: "14px",
+              borderRadius: "12px",
+              padding: "10px 12px",
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-              gap: "12px",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: "8px 10px",
               minWidth: 0,
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Recipient</div>
-              <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "3px", flexWrap: "wrap" }}>
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Recipient</div>
+              <div style={{ display: "flex", gap: "5px", alignItems: "center", marginTop: "2px", flexWrap: "wrap" }}>
                 <span
                   style={{
                     fontWeight: 700,
-                    fontSize: "0.92rem",
+                    fontSize: "0.84rem",
                     color: "#0F172A",
                     fontVariantNumeric: "slashed-zero tabular-nums",
                   }}
@@ -325,61 +313,57 @@ export function ManageOrderModal({
                   <button
                     type="button"
                     className="btn btn-outline btn-sm whitespace-nowrap"
-                    style={{ padding: "2px 8px", fontSize: "0.7rem", height: "24px" }}
+                    style={{ padding: "1px 6px", fontSize: "0.66rem", height: "20px" }}
                     onClick={() => copyValue("phone", order.recipient_phone!)}
                   >
-                    {copiedField === "phone" ? "Copied ✓" : "Copy"}
+                    {copiedField === "phone" ? "✓" : "Copy"}
                   </button>
                 )}
               </div>
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Package</div>
-              <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0F172A", marginTop: "3px" }}>
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Package</div>
+              <div style={{ fontWeight: 700, fontSize: "0.84rem", color: "#0F172A", marginTop: "2px" }}>
                 {order.package_name}
               </div>
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Channel</div>
-              <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0F172A", marginTop: "3px", wordBreak: "break-word" }}>
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Channel</div>
+              <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#0F172A", marginTop: "2px", wordBreak: "break-word" }}>
                 {channelLabel}
               </div>
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Customer / Email</div>
-              <div style={{ fontSize: "0.82rem", color: "#334155", marginTop: "3px", wordBreak: "break-all" }}>
-                {order.customer_email}
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Payment &amp; Margin</div>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginTop: "2px" }}>
+                <span className="status-pill" style={{ fontSize: "0.66rem" }}>{order.payment_method}</span>
+                <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", fontVariantNumeric: "slashed-zero tabular-nums" }}>
+                  Ag: GHS {agentMarginGhs.toFixed(2)}
+                </span>
               </div>
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Payment Method</div>
-              <div style={{ marginTop: "4px" }}>
-                <span className="status-pill">{order.payment_method}</span>
-              </div>
-            </div>
-
-            <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Provider &amp; Supplier Ref</div>
-              <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "3px", flexWrap: "wrap" }}>
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Provider Ref</div>
+              <div style={{ display: "flex", gap: "5px", alignItems: "center", marginTop: "2px", flexWrap: "wrap" }}>
                 <span
                   style={{
-                    fontSize: "0.8rem",
+                    fontSize: "0.74rem",
                     color: "#334155",
                     fontVariantNumeric: "slashed-zero tabular-nums",
                     wordBreak: "break-all",
                   }}
                 >
-                  {order.supplier_provider} · {order.supplier_order_id || order.supplier_ref || "-"}
+                  {order.supplier_order_id || order.supplier_ref || order.supplier_provider}
                 </span>
                 {(order.supplier_order_id || order.supplier_ref) && (
                   <button
                     type="button"
                     className="btn btn-outline btn-sm whitespace-nowrap"
-                    style={{ padding: "2px 8px", fontSize: "0.7rem", height: "24px" }}
+                    style={{ padding: "1px 6px", fontSize: "0.66rem", height: "20px" }}
                     onClick={() =>
                       copyValue(
                         "ref",
@@ -387,64 +371,41 @@ export function ManageOrderModal({
                       )
                     }
                   >
-                    {copiedField === "ref" ? "Copied ✓" : "Copy"}
+                    {copiedField === "ref" ? "✓" : "Copy"}
                   </button>
                 )}
               </div>
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Agent Margin</div>
-              <div
-                style={{
-                  fontSize: "0.88rem",
-                  fontWeight: 700,
-                  color: "#0F172A",
-                  fontVariantNumeric: "slashed-zero tabular-nums",
-                  marginTop: "3px",
-                }}
-              >
-                GHS {agentMarginGhs.toFixed(2)}
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Customer</div>
+              <div style={{ fontSize: "0.74rem", color: "#334155", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {order.customer_email}
               </div>
             </div>
 
-            <div style={{ minWidth: 0 }}>
-              <div className="stat-label">Timestamps</div>
-              <div
-                style={{
-                  fontSize: "0.75rem",
-                  color: "#64748B",
-                  fontVariantNumeric: "slashed-zero tabular-nums",
-                  marginTop: "3px",
-                  lineHeight: 1.45,
-                }}
-              >
-                Created: {new Date(order.created_at).toLocaleString()}
-                <br />
-                Updated: {new Date(order.updated_at).toLocaleString()}
-              </div>
+            <div style={{ gridColumn: "1 / -1", borderTop: "1px solid #F1F5F9", paddingTop: "6px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px", fontSize: "0.7rem", color: "#64748B", fontVariantNumeric: "slashed-zero tabular-nums" }}>
+              <span>Created: {new Date(order.created_at).toLocaleString()}</span>
+              <span>Updated: {new Date(order.updated_at).toLocaleString()}</span>
             </div>
           </div>
 
-          {/* Action Controls Grid */}
+          {/* Compact Action Controls Grid */}
           <div
             style={{
               background: "#FFFFFF",
               border: "1px solid #E2E8F0",
-              borderRadius: "14px",
-              padding: "14px",
+              borderRadius: "12px",
+              padding: "10px 12px",
               display: "grid",
-              gap: "10px",
+              gap: "8px",
             }}
           >
-            <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              Fulfillment &amp; Customer Actions
-            </div>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))",
-                gap: "8px",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gap: "6px",
               }}
             >
               <button
@@ -459,7 +420,7 @@ export function ManageOrderModal({
                 }
                 onClick={() => onAction(order.id, "retry")}
               >
-                ↻ Retry Dispatch
+                ↻ Retry
               </button>
 
               <button
@@ -469,7 +430,7 @@ export function ManageOrderModal({
                 disabled={busy}
                 onClick={() => onAction(order.id, "sync")}
               >
-                ↻ Sync Status
+                ↻ Sync
               </button>
 
               {order.status !== "DELIVERED" && !isRefunded && (
@@ -480,7 +441,7 @@ export function ManageOrderModal({
                   disabled={busy}
                   onClick={() => onAction(order.id, "complete")}
                 >
-                  ✓ Mark Delivered
+                  ✓ Mark Done
                 </button>
               )}
 
@@ -491,7 +452,7 @@ export function ManageOrderModal({
                 disabled={busy || isRefunded || order.status === "DELIVERED"}
                 onClick={() => onAction(order.id, "refund")}
               >
-                {isRefunded ? "Refunded" : "↩ Refund Order"}
+                {isRefunded ? "Refunded" : "↩ Refund"}
               </button>
 
               <a
@@ -512,38 +473,31 @@ export function ManageOrderModal({
                     onClose();
                   }}
                 >
-                  Customer Orders
+                  All Orders
                 </button>
               )}
-            </div>
-          </div>
 
-          {/* Separated Destructive Action */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "10px",
-              paddingTop: "4px",
-            }}
-          >
-            <span style={{ fontSize: "0.74rem", color: "#94A3B8" }}>
-              Permanent record removal
-            </span>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm whitespace-nowrap"
-              style={{ color: "#DC2626", borderColor: "#FECACA", background: "#FFF1F2" }}
-              disabled={busy}
-              onClick={() => {
-                if (window.confirm(`Permanently delete order ${order.id}?`)) {
-                  onDelete(order.id);
-                }
-              }}
-            >
-              Delete Order
-            </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm whitespace-nowrap"
+                style={{
+                  width: "100%",
+                  justifyContent: "center",
+                  color: "#DC2626",
+                  borderColor: "#FECACA",
+                  background: "#FFF1F2",
+                  gridColumn: "1 / -1",
+                }}
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(`Permanently delete order ${order.id}?`)) {
+                    onDelete(order.id);
+                  }
+                }}
+              >
+                Delete Order
+              </button>
+            </div>
           </div>
         </div>
       </div>
