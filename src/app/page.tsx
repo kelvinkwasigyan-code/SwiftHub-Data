@@ -1472,18 +1472,21 @@ export default function SwiftHubStorefront() {
                   {/* TV Provider Selector */}
                   <div
                     style={{
-                      display: "flex",
-                      flexWrap: "wrap",
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))",
                       gap: "8px",
-                      alignItems: "center",
                     }}
                   >
                     <button
                       type="button"
                       onClick={() => setTvProvider("ALL")}
                       style={{
-                        padding: "8px 14px",
-                        borderRadius: "999px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: "10px",
                         border:
                           tvProvider === "ALL"
                             ? "1.5px solid var(--navy)"
@@ -1513,9 +1516,11 @@ export default function SwiftHubStorefront() {
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
+                            justifyContent: "center",
+                            width: "100%",
                             gap: "7px",
-                            padding: "8px 14px",
-                            borderRadius: "999px",
+                            padding: "9px 12px",
+                            borderRadius: "10px",
                             border: active
                               ? "1.5px solid var(--navy)"
                               : "1px solid var(--border)",
