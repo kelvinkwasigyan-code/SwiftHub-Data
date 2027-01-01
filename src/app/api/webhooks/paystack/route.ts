@@ -4,7 +4,7 @@ import {
   completeWalletTopup,
   getOrderById,
 } from "@/lib/db";
-import { getEnv, runInBackground } from "@/lib/env";
+import { getEnv } from "@/lib/env";
 import { fulfillOrder } from "@/lib/fulfillment";
 import { logWebhookEvent } from "@/lib/adminDb";
 import { verifyPaystackWebhookSignature } from "@/lib/paystack";
@@ -41,45 +41,40 @@ export async function POST(req: Request) {
 
     if (payload.event === "charge.success" && payload.data?.reference) {
       const { reference, status, amount, currency, metadata } = payload.data;
-      runInBackground(
-        (async () => {
-          await logWebhookEvent({
-            source: "paystack",
-            eventType: payload.event || "charge.success",
-            matchedRef: reference,
-            status: status || "unknown",
-            payloadSummary: `GHS ${((amount || 0) / 100).toFixed(2)} ${currency || ""}`,
-          });
-          if (status !== "success" || currency !== "GHS") return;
+      await logWebhookEvent({
+        source: "paystack",
+        eventType: payload.event || "charge.success",
+        matchedRef: reference,
+        status: status || "unknown",
+        payloadSummary: `GHS ${((amount || 0) / 100).toFixed(2)} ${currency || ""}`,
+      }).catch((err) => {
+        console.error("[paystack webhook log error]", err);
+      });
 
-          if (reference.startsWith("WDEP-")) {
-            const phoneNumber = String(metadata?.phone_number || "");
-            if (phoneNumber && typeof amount === "number" && amount >= 500) {
-              await creditCustomerWalletIdempotent({
-                phoneNumber,
-                reference,
-                amountPesewas: amount,
-                type: "deposit",
-                description: `Paystack deposit (${reference})`,
-              });
-            }
-            return;
+      if (status === "success" && currency === "GHS") {
+        if (reference.startsWith("WDEP-")) {
+          const phoneNumber = String(metadata?.phone_number || "");
+          if (phoneNumber && typeof amount === "number" && amount >= 500) {
+            await creditCustomerWalletIdempotent({
+              phoneNumber,
+              reference,
+              amountPesewas: amount,
+              type: "deposit",
+              description: `Paystack deposit (${reference})`,
+            });
           }
-
-          if (reference.startsWith("TOPUP-")) {
-            await completeWalletTopup(reference);
-            return;
-          }
-
+        } else if (reference.startsWith("TOPUP-")) {
+          await completeWalletTopup(reference);
+        } else {
           const order = await getOrderById(reference);
-          if (!order || amount !== order.amount_pesewas) return;
-
-          const claimed = await claimOrderForProcessing(order.id, reference);
-          if (claimed) {
-            await fulfillOrder(env, order);
+          if (order && amount === order.amount_pesewas) {
+            const claimed = await claimOrderForProcessing(order.id, reference);
+            if (claimed) {
+              await fulfillOrder(env, order);
+            }
           }
-        })()
-      );
+        }
+      }
     }
 
     return NextResponse.json({ received: true });

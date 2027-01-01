@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { logWebhookEvent } from "@/lib/adminDb";
-import { runInBackground } from "@/lib/env";
 import { escapeTelegramHtml, formatAccraTime, sendTelegramAlert } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -92,34 +91,34 @@ export async function POST(req: Request) {
       .filter(Boolean)
       .join(" | ");
 
-    runInBackground(
-      logWebhookEvent({
-        source: "resend",
-        eventType,
-        matchedRef: emailId,
-        status:
-          eventType === "email.bounced" || eventType === "email.complained"
-            ? "warning"
-            : "received",
-        payloadSummary: summary || null,
-      })
-    );
+    await logWebhookEvent({
+      source: "resend",
+      eventType,
+      matchedRef: emailId,
+      status:
+        eventType === "email.bounced" || eventType === "email.complained"
+          ? "warning"
+          : "received",
+      payloadSummary: summary || null,
+    }).catch((err) => {
+      console.error("[resend webhook log error]", err);
+    });
 
     if (eventType === "email.bounced" || eventType === "email.complained") {
-      runInBackground(
-        sendTelegramAlert(
-          [
-            `<b>${eventType === "email.bounced" ? "📭 Email Bounced (Resend)" : "⚠️ Email Spam Complaint (Resend)"}</b>`,
-            recipients ? `To: <code>${escapeTelegramHtml(recipients)}</code>` : "",
-            subject ? `Subject: ${escapeTelegramHtml(subject)}` : "",
-            bounceMsg ? `Reason: ${escapeTelegramHtml(bounceMsg)}` : "",
-            emailId ? `ID: <code>${escapeTelegramHtml(emailId)}</code>` : "",
-            `Time: ${escapeTelegramHtml(formatAccraTime())}`,
-          ]
-            .filter(Boolean)
-            .join("\n")
-        )
-      );
+      await sendTelegramAlert(
+        [
+          `<b>${eventType === "email.bounced" ? "📭 Email Bounced (Resend)" : "⚠️ Email Spam Complaint (Resend)"}</b>`,
+          recipients ? `To: <code>${escapeTelegramHtml(recipients)}</code>` : "",
+          subject ? `Subject: ${escapeTelegramHtml(subject)}` : "",
+          bounceMsg ? `Reason: ${escapeTelegramHtml(bounceMsg)}` : "",
+          emailId ? `ID: <code>${escapeTelegramHtml(emailId)}</code>` : "",
+          `Time: ${escapeTelegramHtml(formatAccraTime())}`,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      ).catch((err) => {
+        console.error("[resend telegram alert error]", err);
+      });
     }
 
     return NextResponse.json({ ok: true });

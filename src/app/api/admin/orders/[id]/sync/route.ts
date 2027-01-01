@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthorized } from "@/lib/adminAuth";
 import { pollOrderStatus } from "@/lib/bundleServer";
-import { getOrderById, updateOrderStatus } from "@/lib/db";
+import { getOrderById, refundOrderOnce, updateOrderStatus } from "@/lib/db";
 import { getEnv, getFulfillmentMode } from "@/lib/env";
-import { sendDeliveryTelegramAlert } from "@/lib/telegram";
+import {
+  sendAutoRefundTelegramAlert,
+  sendDeliveryTelegramAlert,
+} from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +47,28 @@ export async function POST(
         failure_reason: null,
       });
       await sendDeliveryTelegramAlert({ ...order, status: "DELIVERED" }).catch(() => {});
+    } else if (supplierStatus === "REFUNDED") {
+      const reason =
+        poll.data.data?.failure_reason ||
+        poll.data.message ||
+        "Refunded to stock wallet by Bundle Server";
+      if (!order.wallet_refunded && !order.agent_refunded) {
+        await refundOrderOnce(order.id, "ADMIN_SYNC", reason);
+        await sendAutoRefundTelegramAlert(order, reason).catch(() => {});
+      } else {
+        await updateOrderStatus(order.id, {
+          status: "FAILED_DELIVERY",
+          failure_reason: reason,
+        });
+      }
     } else if (supplierStatus === "FAILED") {
+      const reason =
+        poll.data.data?.failure_reason ||
+        poll.data.message ||
+        "Supplier reported failure";
       await updateOrderStatus(order.id, {
         status: "FAILED_DELIVERY",
-        failure_reason:
-          poll.data.data?.failure_reason ||
-          poll.data.message ||
-          "Supplier reported failure",
+        failure_reason: reason,
       });
     }
 
