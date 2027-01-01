@@ -22,6 +22,7 @@ interface PricingRow {
   network: string;
   name: string;
   wholesaleGhs: number;
+  wholesaleSource?: "provider" | "cached" | "fallback";
   retailGhs: number;
   agentGhs: number;
 }
@@ -34,14 +35,22 @@ export function PricingTab() {
   const [agentDraft, setAgentDraft] = useState<Record<string, string>>({});
   const [networkFilter, setNetworkFilter] = useState<"ALL" | "MTN" | "TELECEL" | "AIRTELTIGO">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [liveProviderCount, setLiveProviderCount] = useState<number>(0);
+  const [apiTier, setApiTier] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ type: "warn" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadPricing = useCallback(async () => {
     const res = await fetch("/api/admin/pricing");
     if (res.ok) {
-      const json = (await res.json()) as { packages: PricingRow[] };
+      const json = (await res.json()) as {
+        packages: PricingRow[];
+        liveProviderCount?: number;
+        apiTier?: string | null;
+      };
       setPackages(json.packages);
+      setLiveProviderCount(json.liveProviderCount ?? 0);
+      setApiTier(json.apiTier ?? null);
       const r: Record<string, string> = {};
       const a: Record<string, string> = {};
       for (const p of json.packages) {
@@ -211,10 +220,40 @@ export function PricingTab() {
             Pricing Matrix ({filteredPackages.length})
           </h2>
           <p style={{ margin: "3px 0 0", fontSize: "0.78rem", color: "#CBD5E1" }}>
-            Retail &amp; Agent base prices are protected against selling below wholesale cost.
+            {liveProviderCount > 0
+              ? `Live Bundle Server wholesale synced (${liveProviderCount} bundles${apiTier ? ` • ${apiTier} tier` : ""}).`
+              : "Retail & Agent base prices are protected against selling below wholesale cost."}
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="whitespace-nowrap"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setMsg(null);
+              try {
+                await loadPricing();
+                setMsg({ type: "warn", text: "Synced latest wholesale prices from Bundle Server." });
+              } finally {
+                setBusy(false);
+              }
+            }}
+            style={{
+              height: "36px",
+              padding: "0 12px",
+              borderRadius: "10px",
+              border: "1px solid rgba(255,255,255,0.22)",
+              background: "rgba(255,255,255,0.08)",
+              color: "#FFFFFF",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Sync Provider Cost
+          </button>
           <button
             type="button"
             className="whitespace-nowrap"
@@ -347,6 +386,9 @@ export function PricingTab() {
                 </div>
                 <span
                   style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
                     fontSize: "0.73rem",
                     fontWeight: 600,
                     color: "#64748B",
@@ -355,6 +397,35 @@ export function PricingTab() {
                   }}
                 >
                   Cost: GHS {p.wholesaleGhs.toFixed(2)}
+                  {p.wholesaleSource && (
+                    <span
+                      style={{
+                        fontSize: "0.62rem",
+                        fontWeight: 700,
+                        padding: "1px 6px",
+                        borderRadius: "9999px",
+                        background:
+                          p.wholesaleSource === "provider"
+                            ? "#DCFCE7"
+                            : p.wholesaleSource === "cached"
+                            ? "#FEF3C7"
+                            : "#F1F5F9",
+                        color:
+                          p.wholesaleSource === "provider"
+                            ? "#166534"
+                            : p.wholesaleSource === "cached"
+                            ? "#92400E"
+                            : "#475569",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {p.wholesaleSource === "provider"
+                        ? "Live"
+                        : p.wholesaleSource === "cached"
+                        ? "Cached"
+                        : "Base"}
+                    </span>
+                  )}
                 </span>
               </div>
 
