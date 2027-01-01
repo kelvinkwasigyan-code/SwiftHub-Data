@@ -2018,8 +2018,8 @@ export default function AdminDashboardPage() {
           {/* TAB 4: AGENTS */}
           {tab === "agents" && (
             <div style={{ display: "grid", gap: "16px", minWidth: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
-                <div className="stats-row" style={{ flex: 1 }}>
+              <div style={{ display: "grid", gap: "10px", minWidth: 0 }}>
+                <div className="stats-row" style={{ marginBottom: 0 }}>
                   <div className="stat-box">
                     <div className="stat-label">Total Agents</div>
                     <div className="stat-val mono">{agents.length}</div>
@@ -2034,14 +2034,15 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm whitespace-nowrap"
-                  style={{ alignSelf: "flex-start" }}
-                  onClick={exportAgentsCsv}
-                >
-                  Export Agents CSV
-                </button>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm whitespace-nowrap"
+                    onClick={exportAgentsCsv}
+                  >
+                    Export Agents CSV
+                  </button>
+                </div>
               </div>
 
               <div className="table-wrap">
