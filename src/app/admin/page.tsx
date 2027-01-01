@@ -1149,8 +1149,8 @@ export default function AdminDashboardPage() {
                   <div className="ops-kpi-value">
                     GHS {(overview.kpis.grossRevenuePesewas / 100).toFixed(2)}
                   </div>
-                  <div className="ops-amber-pill">
-                    Net GHS {(overview.kpis.netProfitPesewas / 100).toFixed(2)} · Paystack
+                  <div className="ops-amber-pill" style={{ whiteSpace: "nowrap" }}>
+                    Net Profit: GHS {(overview.kpis.netProfitPesewas / 100).toFixed(2)}
                   </div>
                 </button>
 
