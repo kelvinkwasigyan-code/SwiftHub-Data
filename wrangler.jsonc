@@ -13,10 +13,20 @@
     { "pattern": "www.swifthubdata.com", "custom_domain": true }
   ],
   "vars": {
+    "AGENT_DEPOSIT_FEE_PERCENT": "4.0",
     "APP_URL": "https://swifthubdata.com",
-    "WEBAUTHN_RP_ID": "swifthubdata.com",
-    "WEBAUTHN_ORIGIN": "https://swifthubdata.com",
+    "BUNDLE_SERVER_BASE_URL": "https://bundleserver.com",
     "FULFILLMENT_MODE": "API",
-    "SMS_ALERTS_ENABLED": "true"
+    "GEMINI_MODEL": "gemini-2.5-flash-lite",
+    "NEXT_PUBLIC_VAPID_PUBLIC_KEY": "BJtTAmLW1Fh-gANpGmq8-dyQa1NMCUiVjhtOWTa9v0odoZAuYln4uL9x1nwhErZB55UTqyG1CybExyQQCaNvuus",
+    "PAYSTACK_FEE_PERCENT": "1.95",
+    "REFERRAL_COMMISSION_PERCENT": "2.0",
+    "SMS_ALERTS_ENABLED": "true",
+    "SMS_SENDER_ID": "SWIFTHUB",
+    "STOREFRONT_UNLOCK_FEE": "50",
+    "SUPABASE_URL": "https://awrcdtqwdmfzcawivaxn.supabase.co",
+    "VAPID_SUBJECT": "mailto:agbovesimon22@gmail.com",
+    "WEBAUTHN_ORIGIN": "https://swifthubdata.com",
+    "WEBAUTHN_RP_ID": "swifthubdata.com"
   }
 }
