@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "swifthub-data",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    { "pattern": "swifthubdata.com", "custom_domain": true },
+    { "pattern": "www.swifthubdata.com", "custom_domain": true }
+  ],
+  "vars": {
+    "APP_URL": "https://swifthubdata.com",
+    "WEBAUTHN_RP_ID": "swifthubdata.com",
+    "WEBAUTHN_ORIGIN": "https://swifthubdata.com",
+    "FULFILLMENT_MODE": "API",
+    "SMS_ALERTS_ENABLED": "true"
+  }
+}
