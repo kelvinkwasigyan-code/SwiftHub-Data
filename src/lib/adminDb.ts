@@ -114,7 +114,7 @@ export async function revokeAdminSession(id: string): Promise<void> {
 }
 
 export async function logWebhookEvent(input: {
-  source: "paystack" | "bundleserver";
+  source: "paystack" | "bundleserver" | "resend";
   eventType: string;
   matchedRef?: string | null;
   status: string;
