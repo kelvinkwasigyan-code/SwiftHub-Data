@@ -25,6 +25,13 @@ import {
 import { sendOrderReceiptEmail } from "./email";
 import { sendOrderSmsAlert } from "./sms";
 import { alertAdmin } from "./alerts";
+import {
+  sendAutoRefundTelegramAlert,
+  sendCarrierLockTelegramAlert,
+  sendDeliveryTelegramAlert,
+  sendLowBalanceHoldTelegramAlert,
+  sendTelegramWaitingAlert,
+} from "./telegram";
 
 function isCustomerSpecificError(status: number, message: string): boolean {
   const m = message.toLowerCase();
@@ -54,6 +61,7 @@ async function handleLowWholesaleBalance(
     action: "HELD_LOW_WHOLESALE_BALANCE",
     details: internalReason,
   });
+  await sendLowBalanceHoldTelegramAlert(order, internalReason);
   await alertAdmin(
     env,
     "Low Supplier Stock Wallet",
@@ -74,10 +82,9 @@ async function handleOutageOrFailure(
   if (!isCustomerSpecificError(httpStatus, reason) && httpStatus >= 500) {
     const { justLocked, lock } = await recordCarrierOutageFailure(networkKey, reason);
     if (justLocked) {
-      await alertAdmin(
-        env,
-        `Network Auto-Locked: ${networkKey}`,
-        `${lock.maintenance_message}\nUnlock via Admin Dashboard once restored.`
+      await sendCarrierLockTelegramAlert(
+        networkKey,
+        lock.maintenance_message || reason
       );
     }
   }
@@ -92,11 +99,7 @@ async function handleOutageOrFailure(
         body: `Order ${order.id} could not be fulfilled and was refunded to your Stock Wallet.`,
       });
     }
-    await alertAdmin(
-      env,
-      "Order Auto-Refunded",
-      `Order ${order.id} rejected upstream (${reason}) and auto-refunded once.`
-    );
+    await sendAutoRefundTelegramAlert(order, reason);
     return;
   }
 
@@ -110,11 +113,7 @@ async function handleOutageOrFailure(
     action: "DISPATCH_FAILED",
     details: reason,
   });
-  await alertAdmin(
-    env,
-    "Order Dispatch Failed",
-    `Order ${order.id} failed (${httpStatus}): ${reason}`
-  );
+  await sendTelegramWaitingAlert(order, `HTTP ${httpStatus}: ${reason}`);
   await notifyAdminsWebPush({
     title: "Order Dispatch Failed",
     body: `Order ${order.id} (${order.package_name}) failed: ${reason}`,
@@ -270,6 +269,9 @@ export async function fulfillOrder(
         supplier_order_id: supplierOrderId,
         failure_reason: null,
       });
+      if (supplierStatus === "DELIVERED") {
+        await sendDeliveryTelegramAlert({ ...order, status: "DELIVERED" });
+      }
       return;
     }
 

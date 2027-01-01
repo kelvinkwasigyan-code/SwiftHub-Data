@@ -732,14 +732,23 @@ export function SettingsTab() {
     setTestingAlert(channel);
     setMsg(null);
     try {
-      const res = await fetch("/api/admin/settings/test-alert", {
+      const endpoint =
+        channel === "telegram"
+          ? "/api/admin/telegram/test"
+          : "/api/admin/settings/test-alert";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel }),
+        body: channel === "telegram" ? undefined : JSON.stringify({ channel }),
       });
-      const json = (await res.json()) as { message?: string; error?: string };
+      const json = (await res.json()) as {
+        status?: "success" | "error";
+        message?: string;
+        error?: string;
+      };
+      const ok = res.ok && json.status !== "error";
       setMsg({
-        type: res.ok ? "warn" : "error",
+        type: ok ? "warn" : "error",
         text: json.message || json.error || "Test completed.",
       });
     } catch {

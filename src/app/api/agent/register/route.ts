@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { alertAdmin } from "@/lib/alerts";
+import { sendAgentRegisteredTelegramAlert } from "@/lib/telegram";
 import { SESSION_COOKIE, hashPassword, signSessionToken } from "@/lib/auth";
 import { normalizeGhanaPhone } from "@/lib/catalog";
 import {
@@ -172,6 +173,12 @@ export async function POST(req: Request) {
       referred_by: referredBy,
     });
 
+    await sendAgentRegisteredTelegramAlert({
+      full_name: user.full_name,
+      username: user.username,
+      phone: user.phone,
+      store_name: user.store_name,
+    });
     await alertAdmin(
       getEnv(),
       "New Agent Registered",

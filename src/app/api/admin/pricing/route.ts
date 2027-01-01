@@ -6,6 +6,7 @@ import { DATA_PACKAGES } from "@/lib/catalog";
 import { logAuditEvent } from "@/lib/db";
 import { getEnv, getFulfillmentMode } from "@/lib/env";
 import { assertPriceAboveWholesale, getWholesaleCostGhs } from "@/lib/pricing";
+import { sendBelowCostBlockedTelegramAlert } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -133,8 +134,17 @@ export async function POST(req: Request) {
         getWholesaleCostGhs(pkg.bundleCode);
       const r = Number(body.retail?.[pkg.bundleCode] ?? pkg.priceGhs);
       const a = Number(body.agent?.[pkg.bundleCode] ?? pkg.agentPriceGhs);
-      assertPriceAboveWholesale(r, wholesale, `${pkg.name} Retail`);
-      assertPriceAboveWholesale(a, wholesale, `${pkg.name} Agent`);
+      try {
+        assertPriceAboveWholesale(r, wholesale, `${pkg.name} Retail`);
+        assertPriceAboveWholesale(a, wholesale, `${pkg.name} Agent`);
+      } catch (err) {
+        await sendBelowCostBlockedTelegramAlert({
+          context: `${pkg.name} (${pkg.bundleCode})`,
+          attemptedGhs: Math.min(r, a),
+          wholesaleGhs: wholesale,
+        }).catch(() => {});
+        throw err;
+      }
       retail[pkg.bundleCode] = Number(r.toFixed(2));
       agent[pkg.bundleCode] = Number(a.toFixed(2));
     }

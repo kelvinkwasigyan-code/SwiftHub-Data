@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { alertAdmin } from "@/lib/alerts";
+import { sendPayoutRequestTelegramAlert } from "@/lib/telegram";
 import { getSessionFromCookies } from "@/lib/auth";
 import { normalizeGhanaPhone, toPesewas } from "@/lib/catalog";
 import { getUserById, requestProfitWithdrawalAtomic } from "@/lib/db";
@@ -51,6 +52,14 @@ export async function POST(req: Request) {
       momoNetwork,
     });
 
+    await sendPayoutRequestTelegramAlert({
+      agentName: user.full_name,
+      amountGhs,
+      momoNumber: momo,
+      momoNetwork,
+      remainingUnpaidGhs: Math.max(0, (user.unpaid_profit_pesewas || 0) / 100 - amountGhs),
+      ref: payout.id,
+    });
     await alertAdmin(
       getEnv(),
       "New Profit Withdrawal Request",

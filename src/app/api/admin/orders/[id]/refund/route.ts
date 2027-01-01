@@ -8,6 +8,7 @@ import {
   updateOrderStatus,
 } from "@/lib/db";
 import { getEnv, getFulfillmentMode } from "@/lib/env";
+import { sendManualRefundTelegramAlert } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,13 @@ export async function POST(
         { status: 409 }
       );
     }
+
+    const refundedOrder = res.order || order;
+    await sendManualRefundTelegramAlert(
+      refundedOrder,
+      "Admin Portal",
+      Number(refundedOrder.subtotal_pesewas || refundedOrder.amount_pesewas || 0) / 100
+    ).catch(() => {});
 
     return NextResponse.json({ ok: true, order: res.order });
   } catch (err) {

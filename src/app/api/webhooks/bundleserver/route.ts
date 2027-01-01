@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { logWebhookEvent } from "@/lib/adminDb";
-import { alertAdmin } from "@/lib/alerts";
 import { verifyBundleServerWebhookSignature } from "@/lib/bundleServer";
 import {
   findOrderByAnyRef,
@@ -15,6 +14,11 @@ import {
   runInBackground,
 } from "@/lib/env";
 import { sendOrderSmsAlert } from "@/lib/sms";
+import {
+  sendAutoRefundTelegramAlert,
+  sendCarrierLockTelegramAlert,
+  sendDeliveryTelegramAlert,
+} from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +74,26 @@ export async function POST(req: Request) {
       })
     );
 
+    if (event === "network.status_changed") {
+      const payloadData = data as {
+        network?: string;
+        status?: string;
+        locked?: boolean;
+        message?: string;
+        reason?: string;
+      };
+      const net = payloadData.network || "Carrier";
+      const isLocked = payloadData.locked || (payloadData.status || "").toLowerCase() === "maintenance";
+      if (isLocked) {
+        runInBackground(
+          sendCarrierLockTelegramAlert(
+            net,
+            payloadData.message || payloadData.reason || "Locked upstream by Bundle Server"
+          )
+        );
+      }
+    }
+
     if (refs.length > 0 && (event === "order.delivered" || event === "order.failed")) {
       runInBackground(
         (async () => {
@@ -98,15 +122,12 @@ export async function POST(req: Request) {
               order.recipient_phone,
               `SWIFTHUB DATA: Order ${order.id} (${order.package_name}) has been delivered.`
             );
+            await sendDeliveryTelegramAlert({ ...order, status: "DELIVERED" });
           } else if (event === "order.failed") {
             const reason =
               data.reason || data.message || "Supplier reported delivery failure";
             await refundOrderOnce(order.id, "BUNDLESERVER_WEBHOOK", reason);
-            await alertAdmin(
-              env,
-              "Webhook Failure Auto-Refunded",
-              `Order ${order.id} failed via webhook (${reason}) and was refunded once.`
-            );
+            await sendAutoRefundTelegramAlert(order, reason);
           }
         })()
       );
