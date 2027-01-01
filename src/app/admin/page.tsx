@@ -1870,17 +1870,17 @@ export default function AdminDashboardPage() {
               <div className="stats-row">
                 <div className="stat-box">
                   <div className="stat-label">Total Wallet Users</div>
-                  <div className="stat-val mono">{walletsData.stats.totalUsers}</div>
+                  <div className="stat-val">{walletsData.stats.totalUsers}</div>
                 </div>
                 <div className="stat-box">
                   <div className="stat-label">Total Balance Held</div>
-                  <div className="stat-val mono">
+                  <div className="stat-val">
                     GHS {(walletsData.stats.totalBalancePesewas / 100).toFixed(2)}
                   </div>
                 </div>
                 <div className="stat-box">
                   <div className="stat-label">Total Deposited</div>
-                  <div className="stat-val mono">
+                  <div className="stat-val">
                     GHS {(walletsData.stats.totalDepositedPesewas / 100).toFixed(2)}
                   </div>
                 </div>
@@ -2022,11 +2022,11 @@ export default function AdminDashboardPage() {
                 <div className="stats-row" style={{ marginBottom: 0 }}>
                   <div className="stat-box">
                     <div className="stat-label">Total Agents</div>
-                    <div className="stat-val mono">{agents.length}</div>
+                    <div className="stat-val">{agents.length}</div>
                   </div>
                   <div className="stat-box">
                     <div className="stat-label">Allocated Stock Wallets</div>
-                    <div className="stat-val mono">
+                    <div className="stat-val">
                       GHS{" "}
                       {(
                         agents.reduce((s, a) => s + a.wallet_balance_pesewas, 0) / 100
@@ -2196,13 +2196,13 @@ export default function AdminDashboardPage() {
               <div className="stats-row">
                 <div className="stat-box">
                   <div className="stat-label">Total Unpaid Agent Profit</div>
-                  <div className="stat-val mono">
+                  <div className="stat-val">
                     GHS {(payoutsData.totalUnpaidProfitPesewas / 100).toFixed(2)}
                   </div>
                 </div>
                 <div className="stat-box">
                   <div className="stat-label">Pending Withdrawals</div>
-                  <div className="stat-val mono">
+                  <div className="stat-val">
                     {payoutsData.payouts.filter((p) => p.status === "PENDING").length}
                   </div>
                 </div>
