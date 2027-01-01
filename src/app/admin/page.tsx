@@ -1183,7 +1183,7 @@ export default function AdminDashboardPage() {
                       : "Simulated"}
                   </div>
                   <div className="ops-kpi-sub" style={{ display: "flex", gap: "6px", alignItems: "center", color: "#713F12" }}>
-                    <span>Mode: {overview.mode}</span>
+                    <span>Bundle Server Stock</span>
                     {overview.kpis.wholesaleLiquidity.balance !== null &&
                       overview.kpis.wholesaleLiquidity.balance <= 200 && (
                         <span
