@@ -337,12 +337,18 @@ export function ManageOrderModal({
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <div className="stat-label" style={{ fontSize: "0.65rem" }}>Payment &amp; Margin</div>
+              <div className="stat-label" style={{ fontSize: "0.65rem" }}>
+                {order.store_slug || order.agent_id || order.price_tier === "AGENT" || agentMarginGhs > 0
+                  ? "Payment & Agent Margin"
+                  : "Payment"}
+              </div>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginTop: "2px" }}>
                 <span className="status-pill" style={{ fontSize: "0.66rem" }}>{order.payment_method}</span>
-                <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", fontVariantNumeric: "slashed-zero tabular-nums" }}>
-                  Ag: GHS {agentMarginGhs.toFixed(2)}
-                </span>
+                {(order.store_slug || order.agent_id || order.price_tier === "AGENT" || agentMarginGhs > 0) && (
+                  <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", fontVariantNumeric: "slashed-zero tabular-nums" }}>
+                    Agent Margin: GHS {agentMarginGhs.toFixed(2)}
+                  </span>
+                )}
               </div>
             </div>
 
