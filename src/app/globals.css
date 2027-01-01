@@ -3074,3 +3074,66 @@ html[data-theme="dark"] #shd-chat-input {
     z-index: 40;
   }
 }
+
+.ops-portal {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.ops-portal .ops-seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .ops-portal .ops-topbar-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .ops-portal .table-wrap {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
+  .ops-portal .data-table,
+  .ops-portal .data-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ops-portal .data-table thead {
+    display: none;
+  }
+
+  .ops-portal .data-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ops-portal .data-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .ops-portal .data-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .ops-portal .data-table td pre,
+  .ops-portal .data-table td code {
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}

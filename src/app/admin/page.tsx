@@ -798,6 +798,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div
+      className="ops-portal"
       style={{
         minHeight: "100svh",
         display: "flex",
