@@ -3097,6 +3097,20 @@ html[data-theme="dark"] #shd-chat-input {
   .ops-mobile-only {
     display: grid;
   }
+
+  .ops-portal .stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ops-portal .stats-row > .stat-box {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .ops-portal .stats-row > .stat-box:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .ops-portal .ops-topbar-inner {
     padding: 0 12px;
     gap: 8px;
