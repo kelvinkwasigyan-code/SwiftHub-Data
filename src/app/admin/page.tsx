@@ -1466,6 +1466,27 @@ export default function AdminDashboardPage() {
                   <option value="TELECEL">Telecel</option>
                   <option value="AIRTELTIGO">AirtelTigo</option>
                 </select>
+                <select
+                  className="input"
+                  style={{ width: "auto" }}
+                  value={orderStatusFilter}
+                  onChange={(e) =>
+                    setOrderStatusFilter(
+                      e.target.value as
+                        | "ALL"
+                        | "DELIVERED"
+                        | "PROCESSING"
+                        | "AWAITING"
+                        | "FAILED"
+                    )
+                  }
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="DELIVERED">Delivered</option>
+                  <option value="PROCESSING">Processing</option>
+                  <option value="AWAITING">Awaiting</option>
+                  <option value="FAILED">Failed / Refunded</option>
+                </select>
                 <button
                   type="button"
                   className="btn btn-outline btn-sm whitespace-nowrap"
@@ -1520,29 +1541,6 @@ export default function AdminDashboardPage() {
                     Clear Filter
                   </button>
                 )}
-              </div>
-
-              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                {(
-                  [
-                    { id: "ALL", label: "All" },
-                    { id: "DELIVERED", label: "Delivered" },
-                    { id: "PROCESSING", label: "Processing" },
-                    { id: "AWAITING", label: "Awaiting" },
-                    { id: "FAILED", label: "Failed / Refunded" },
-                  ] as const
-                ).map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    className={`btn btn-sm whitespace-nowrap ${
-                      orderStatusFilter === st.id ? "btn-dark" : "btn-outline"
-                    }`}
-                    onClick={() => setOrderStatusFilter(st.id)}
-                  >
-                    {st.label}
-                  </button>
-                ))}
               </div>
 
               {/* Mobile Orders Card List */}
