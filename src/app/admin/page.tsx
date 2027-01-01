@@ -1544,7 +1544,15 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Mobile Orders Card List */}
-              <div className="ops-mobile-only" style={{ gap: "10px" }}>
+              <div
+                className="ops-mobile-only"
+                style={{
+                  gridTemplateColumns: "minmax(0, 1fr)",
+                  width: "100%",
+                  minWidth: 0,
+                  gap: "10px",
+                }}
+              >
                 {filteredOrders.map((o) => {
                   const needsVerify =
                     o.status === "AWAITING_DISPATCH" ||
@@ -1586,15 +1594,28 @@ export default function AdminDashboardPage() {
                         borderRadius: "14px",
                         padding: "14px",
                         display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr)",
                         gap: "10px",
                         cursor: "pointer",
                         boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+                        width: "100%",
                         minWidth: 0,
+                        overflow: "hidden",
+                        boxSizing: "border-box",
                       }}
                     >
                       {/* Top Row: Customer Number + Name + Date | Status */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
-                        <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: "8px",
+                          minWidth: 0,
+                          width: "100%",
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: "1 1 0%" }}>
                           <div
                             style={{
                               fontWeight: 800,
@@ -1631,13 +1652,13 @@ export default function AdminDashboardPage() {
                         </div>
                         <span
                           className="status-pill"
-                          style={{ ...stStyle, flexShrink: 0, whiteSpace: "nowrap" }}
+                          style={{ ...stStyle, flexShrink: 0, whiteSpace: "nowrap", fontSize: "0.68rem" }}
                         >
                           {o.status}
                         </span>
                       </div>
 
-                      {/* Middle Row: Package + Provider | Amount */}
+                      {/* Middle Row: Package | Amount */}
                       <div
                         style={{
                           display: "flex",
@@ -1648,9 +1669,11 @@ export default function AdminDashboardPage() {
                           paddingBottom: "8px",
                           borderTop: "1px solid #F1F5F9",
                           borderBottom: "1px solid #F1F5F9",
+                          minWidth: 0,
+                          width: "100%",
                         }}
                       >
-                        <div style={{ minWidth: 0 }}>
+                        <div style={{ minWidth: 0, flex: "1 1 0%" }}>
                           <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0F172A" }}>
                             {o.package_name}
                           </div>
@@ -1684,7 +1707,16 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {/* Bottom Row: Filter by Phone | Manage Button */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "8px",
+                          minWidth: 0,
+                          width: "100%",
+                        }}
+                      >
                         {o.recipient_phone ? (
                           <button
                             type="button"
