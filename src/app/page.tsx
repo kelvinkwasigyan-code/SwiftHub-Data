@@ -180,6 +180,9 @@ export default function SwiftHubStorefront() {
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [coError, setCoError] = useState<string | null>(null);
   const [coSubmitting, setCoSubmitting] = useState(false);
+  const [portedOverride, setPortedOverride] = useState(false);
+  const [previousSelection, setPreviousSelection] = useState<CheckoutSelection | null>(null);
+  const [prefixRedirectNote, setPrefixRedirectNote] = useState<string | null>(null);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   // AFA Fields
@@ -458,7 +461,72 @@ export default function SwiftHubStorefront() {
     setPaymentMethod("PAYSTACK");
     setIdempotencyKey(makeIdempotencyKey());
     setCoError(null);
+    setPortedOverride(false);
+    setPreviousSelection(null);
+    setPrefixRedirectNote(null);
     setCheckoutOpen(true);
+  }
+
+  function handleCoPhoneChange(raw: string) {
+    const nextPhone = raw.replace(/\D/g, "").slice(0, 10);
+    setCoPhone(nextPhone);
+
+    if (
+      !selection ||
+      selection.serviceType !== "DATA" ||
+      !selection.network ||
+      portedOverride ||
+      nextPhone.length < 3
+    ) {
+      return;
+    }
+
+    const detected = detectNetwork(nextPhone);
+    if (!detected || detected === selection.network) return;
+
+    const currentPkg = catalog?.dataPackages.find(
+      (b) => b.bundleCode === selection.bundleCode && b.network === selection.network
+    );
+    const targetVolume = (
+      currentPkg?.volume ||
+      selection.name.match(/\d+\s*(?:GB|MB)/i)?.[0] ||
+      ""
+    )
+      .replace(/\s+/g, "")
+      .toUpperCase();
+
+    const matchingPkg = targetVolume
+      ? catalog?.dataPackages.find(
+          (b) =>
+            b.network === detected &&
+            b.volume.replace(/\s+/g, "").toUpperCase() === targetVolume
+        )
+      : undefined;
+
+    setCategoryTab("DATA");
+    setActiveNetwork(detected);
+
+    if (matchingPkg) {
+      const nextPrice = isAgent ? matchingPkg.agentPriceGhs : matchingPkg.priceGhs;
+      const nextName = `${matchingPkg.label || networkName(detected)} ${matchingPkg.volume}`;
+      setPreviousSelection(selection);
+      setSelection({
+        serviceType: "DATA",
+        bundleCode: matchingPkg.bundleCode,
+        network: detected,
+        name: nextName,
+        unitPriceGhs: nextPrice,
+      });
+      setPrefixRedirectNote(
+        `Prefix ${nextPhone.slice(0, 3)} belongs to ${networkName(detected)} — switched to ${nextName}.`
+      );
+    } else {
+      setCheckoutOpen(false);
+      setPrefixRedirectNote(
+        `Prefix ${nextPhone.slice(0, 3)} belongs to ${networkName(detected)} — redirected to ${networkName(detected)} bundles.`
+      );
+      document.getElementById("bundles")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function openAfaCheckout() {
@@ -1173,6 +1241,28 @@ export default function SwiftHubStorefront() {
                     <strong>Maintenance Lock:</strong>{" "}
                     {activeNetworkLock.maintenance_message ||
                       `${networkName(activeNetwork)} is temporarily locked for maintenance.`}
+                  </div>
+                )}
+
+                {prefixRedirectNote && !checkoutOpen && (
+                  <div
+                    className="alert-warn"
+                    style={{
+                      marginBottom: "14px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                    }}
+                  >
+                    <span>{prefixRedirectNote}</span>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm whitespace-nowrap"
+                      onClick={() => setPrefixRedirectNote(null)}
+                    >
+                      Dismiss
+                    </button>
                   </div>
                 )}
 
@@ -2231,11 +2321,39 @@ export default function SwiftHubStorefront() {
                       maxLength={10}
                       placeholder="0241234567"
                       value={coPhone}
-                      onChange={(e) =>
-                        setCoPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                      }
+                      onChange={(e) => handleCoPhoneChange(e.target.value)}
                       className="input mono"
                     />
+                    {prefixRedirectNote && previousSelection && (
+                      <div
+                        className="alert-warn"
+                        style={{
+                          marginTop: "8px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <span>{prefixRedirectNote}</span>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm whitespace-nowrap"
+                          onClick={() => {
+                            setPortedOverride(true);
+                            setSelection(previousSelection);
+                            if (previousSelection.network) {
+                              setActiveNetwork(previousSelection.network);
+                            }
+                            setPreviousSelection(null);
+                            setPrefixRedirectNote(null);
+                          }}
+                        >
+                          Ported SIM? Keep {networkName(previousSelection.network)}
+                        </button>
+                      </div>
+                    )}
                     {coDetected &&
                       selection.network &&
                       coDetected !== selection.network && (
